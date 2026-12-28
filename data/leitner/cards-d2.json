@@ -1,0 +1,275 @@
+[
+  {
+    "id": "seed-d2-efectos-secundarios-annotations",
+    "domain": "D2",
+    "topicKey": "d2-efectos-secundarios-annotations",
+    "topic": "D2 · Efectos secundarios y `annotations` MCP",
+    "q": "Un agente auditor debe cumplir «no tocar ni alterar archivos». ¿Qué tools de archivos permites y cuáles restringes, y dónde se declara en una tool MCP que es de solo lectura?",
+    "a": "«No tocar archivos» prohíbe mutar, no observar: `Read`, `Grep` y `Glob` observan; `Write` y `Edit` mutan, así que permites las tres primeras y restringes estas dos. En MCP, `annotations` es un campo opcional de la tool, hermano de `inputSchema` (nunca dentro de `properties`), y la tool de lectura declara `readOnlyHint: true`. Matiz 2026: en macOS/Linux/WSL `Glob`/`Grep` no vienen por defecto (se busca con `find`/`grep` vía `Bash`), así que una política de solo lectura fuerte debe acotar también `Bash` y permisos; `destructiveHint: false` solo es significativo si `readOnlyHint` es `false`.",
+    "anchorRule": "«No tocar archivos» = no mutar: `Read`/`Grep`/`Glob` observan; `Write`/`Edit` mutan. `annotations` es hermana de `inputSchema`.",
+    "qid": "Q09",
+    "sources": [
+      {
+        "title": "MCP Tools (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      },
+      {
+        "title": "Claude Code tools reference",
+        "url": "https://code.claude.com/docs/en/tools-reference"
+      }
+    ],
+    "tags": ["mcp", "annotations", "efectos-secundarios", "claude-code", "permisos"]
+  },
+  {
+    "id": "seed-d2-scopes-disjuntos",
+    "domain": "D2",
+    "topicKey": "d2-scopes-disjuntos",
+    "topic": "D2 · Scopes de tools disjuntos",
+    "q": "Un subagente `refund_specialist` envuelve `issue_refund` con validaciones de fraude y auditoría, pero el orquestador también conserva `issue_refund` en su catálogo. ¿Qué principio se viola y cómo se corrige?",
+    "a": "Se viola el mínimo privilegio: si el orquestador conserva `issue_refund`, el modelo puede puentear las validaciones del subagente. La corrección es retirar `issue_refund` del catálogo del orquestador y dejar a `refund_specialist` como única puerta; la garantía es estructural (scopes disjuntos), no una instrucción de prompt. Es un principio de diseño («distinct tools», separation of concerns), no una cita normativa. En Claude Code, un subagente que omite `tools` hereda todas las tools disponibles; acota al orquestador con permisos/`--allowedTools`/`--disallowedTools` o retirando la tool.",
+    "anchorRule": "Si un subagente envuelve una tool sensible con auditoría, retira esa tool del orquestador: la puerta es estructural, no un prompt.",
+    "qid": "Q10",
+    "sources": [
+      {
+        "title": "How we built our multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      },
+      {
+        "title": "Claude Code subagents",
+        "url": "https://code.claude.com/docs/en/sub-agents"
+      }
+    ],
+    "tags": ["subagentes", "scopes", "minimo-privilegio", "tools", "claude-code"]
+  },
+  {
+    "id": "seed-d2-proposito-descripcion-namespacing",
+    "domain": "D2",
+    "topicKey": "d2-proposito-descripcion-namespacing",
+    "topic": "D2 · Namespacing y descripciones de tools MCP",
+    "q": "Tres servidores MCP (Jira, GitHub, Confluence) exponen una tool llamada `search` con descripciones genéricas. ¿Cómo eliminas la ambigüedad sin desconectar servidores?",
+    "a": "Aplica namespacing por servidor o servicio (`jira__search_issues`, `github__search_code`, `confluence__search_docs`) y redacta `description` diferenciadas que digan qué dominio cubre cada tool, qué recibe y cuándo usarla; el modelo elige por nombre y descripción. El doble `__` es solo un ejemplo: la spec MCP pide desambiguar prefijando con un identificador de servidor, no impone ese formato. En Claude Code las tools MCP ya se exponen como `mcp__<server>__<tool>`, pero en hosts que agregan varios servidores el namespacing y las descripciones nítidas siguen siendo la solución.",
+    "anchorRule": "Varios servidores MCP: namespacing por servidor/servicio y descripciones diferenciadas; el `__` es ejemplo, no requisito del protocolo.",
+    "qid": "Q11",
+    "sources": [
+      {
+        "title": "Writing effective tools for agents",
+        "url": "https://www.anthropic.com/research/writing-tools-for-agents"
+      },
+      {
+        "title": "MCP Tools (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      }
+    ],
+    "tags": ["mcp", "namespacing", "descripciones", "tools"]
+  },
+  {
+    "id": "seed-d2-resources-vs-tools",
+    "domain": "D2",
+    "topicKey": "d2-resources-vs-tools",
+    "topic": "D2 · Resources vs tools en MCP",
+    "q": "Un asistente consulta esquemas SQL, guías y runbooks estáticos con 4–7 llamadas exploratorias por turno. ¿Qué primitiva MCP debe usarse para ese contenido y por qué elimina el tráfico?",
+    "a": "Exponlos como `resources`: datos de solo lectura que la aplicación/host controla (`resources/list`, `resources/read`) y decide cómo incorporar al contexto (auto-incluirlos, seleccionarlos o pasarlos enteros). Las `tools` son acciones `model-controlled` (`tools/list`, `tools/call`); reservarlas para operaciones ejecutables evita las rondas exploratorias. Matiz: el MCP connector solo soporta tool calls; Claude Code sí implementa resources con `ListMcpResourcesTool`/`ReadMcpResourceTool`, sin inyección automática: depende del host. Los `prompts` son plantillas `user-controlled`.",
+    "anchorRule": "MCP resources = contexto de solo lectura `application-driven` (lo controla la app); tools = acciones del modelo. Documentación estática → resources.",
+    "qid": "Q12",
+    "sources": [
+      {
+        "title": "Understanding MCP servers",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+      },
+      {
+        "title": "MCP connector (Messages API)",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"
+      }
+    ],
+    "tags": ["mcp", "resources", "tools", "contexto", "prompts"]
+  },
+  {
+    "id": "seed-d2-parametros-tipados-errores-mcp",
+    "domain": "D2",
+    "topicKey": "d2-parametros-tipados-errores-mcp",
+    "topic": "D2 · Parámetros tipados y errores accionables",
+    "q": "Un servidor MCP de pedidos acepta un `sql_where` libre y, ante errores de sintaxis o fecha, devuelve `{}` con éxito. ¿Qué dos cambios corrigen la inyección SQL y las respuestas falsas?",
+    "a": "Sustituye `sql_where` por parámetros tipados y validados (`customer_id`, `status`, `date_from`) y consultas parametrizadas; valida en la frontera del servidor, no en el prompt. Ante un fallo de validación o ejecución devuelve un tool execution error con `isError: true` y un mensaje accionable (qué parámetro falló, formato esperado y qué reintentar), nunca `{}` silencioso; un resultado vacío legítimo no es error. No confundas `isError` (MCP) con `is_error` (bloque `tool_result` de la API Claude). Los errores de protocolo (tool desconocida, petición malformada) van como error JSON-RPC.",
+    "anchorRule": "Parámetros tipados y validados; nunca SQL libre. Error de ejecución → `isError: true` con mensaje accionable, jamás `{}` silencioso.",
+    "qid": "Q13",
+    "sources": [
+      {
+        "title": "MCP Tools (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      },
+      {
+        "title": "Handle tool calls",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+      }
+    ],
+    "tags": ["mcp", "validacion", "iserror", "errores", "sql"]
+  },
+  {
+    "id": "seed-d2-dns-rebinding-streamable-http",
+    "domain": "D2",
+    "topicKey": "d2-dns-rebinding-streamable-http",
+    "topic": "D2 · Streamable HTTP local y DNS rebinding",
+    "q": "Un servidor MCP local con Streamable HTTP escucha en `0.0.0.0:3000` sin auth ni validación de `Origin`, y confía en que nadie conoce su `Mcp-Session-Id`. ¿Qué ataque permite y cuáles son las defensas exactas?",
+    "a": "Queda expuesto a DNS rebinding: una página web abierta en el navegador local puede resolver su dominio a `127.0.0.1` e invocar las tools, esquivando el firewall del host. Enlaza solo a `127.0.0.1`/localhost y valida el header `Origin` en todas las conexiones (MUST; `403 Forbidden` si es inválido); exige además autenticación real, porque `127.0.0.1` no es frontera de autenticación. Matiz 2026-07-28: se eliminaron las sesiones de protocolo y el header `Mcp-Session-Id`, que nunca fue autenticación. Bind y auth son SHOULD en la spec, reforzados por la guía de servidores locales.",
+    "anchorRule": "MCP local por HTTP: bind a `127.0.0.1`, valida `Origin` (MUST, 403) y exige auth real. Un session id no es auth; el firewall no frena DNS rebinding.",
+    "qid": "Q35",
+    "sources": [
+      {
+        "title": "Streamable HTTP transport (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+      },
+      {
+        "title": "Local server security",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security"
+      }
+    ],
+    "tags": ["mcp", "streamable-http", "dns-rebinding", "seguridad", "origin"]
+  },
+  {
+    "id": "seed-d2-enum-required-notificaciones-progreso",
+    "domain": "D2",
+    "topicKey": "d2-enum-required-notificaciones-progreso",
+    "topic": "D2 · `enum`, `required` y progreso MCP",
+    "q": "Un servidor MCP define `strictness` como número libre y `index_profile` como string libre, marca 9 parámetros como `required` y el host inyecta el progreso como mensajes `user`. ¿Qué tres correcciones aplicas?",
+    "a": "Define `enum` para los discretos (`strictness: [\"broad\", \"balanced\", \"exact\"]`, `index_profile: [\"docs\", \"api\", \"runbooks\"]`) y deja en `required` solo lo imprescindible; el contrato tipado evita que el modelo invente valores. Las notificaciones de progreso MCP (`notifications/progress`, con el `progressToken` que envía el cliente en `_meta` y campos `progress`, `total` y `message`) son opcionales y el host decide cómo mostrarlas: enrútalas a la UI o telemetría del host. No las inyectes como mensajes `user` al modelo: es buena práctica de diseño para no gastar contexto, no un MUST de la spec.",
+    "anchorRule": "Discretos → `enum`; `required` solo lo esencial; progreso MCP → UI del host, no mensajes `user` al modelo (buena práctica).",
+    "qid": "Q36",
+    "sources": [
+      {
+        "title": "Progress (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress"
+      },
+      {
+        "title": "Define tools",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+      }
+    ],
+    "tags": ["mcp", "enum", "required", "progreso", "json-schema"]
+  },
+  {
+    "id": "seed-d2-consolidar-tools-rest",
+    "domain": "D2",
+    "topicKey": "d2-consolidar-tools-rest",
+    "topic": "D2 · Consolidar tools orientadas a la tarea",
+    "q": "Tu agente encadena 5 wrappers REST 1:1 (`get_user`, `list_orders`, `get_items`, `get_shipment`, `get_refunds`) y vuelca ~80 KB de JSON con UUIDs y metadatos internos. ¿Cómo rediseñas la tool?",
+    "a": "Consolida el flujo en una tool orientada a la tarea (`get_customer_order_summary`) que haga la agregación en el backend y devuelva solo campos de dominio relevantes, sin UUIDs internos, metadatos de auditoría ni flags heredados. Mantén un `inputSchema` tipado y pagina los resultados (p. ej. con cursor); la doc recomienda paginación, selección de rango, filtros o truncado con valores por defecto sensatos, sin exigir un cursor concreto. Menos turnos, menos tokens y menos errores al correlacionar identificadores. No la sustituyas por `run_raw_sql`: expone PII y rompe el encapsulamiento.",
+    "anchorRule": "5 wrappers REST → 1 tool de tarea que agrega en backend y devuelve campos de dominio con paginación; menos turnos, menos ruido.",
+    "qid": "Q50",
+    "sources": [
+      {
+        "title": "Writing effective tools for agents",
+        "url": "https://www.anthropic.com/research/writing-tools-for-agents"
+      },
+      {
+        "title": "Define tools",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools"
+      }
+    ],
+    "tags": ["mcp", "tool-design", "consolidacion", "paginacion"]
+  },
+  {
+    "id": "seed-d2-stdio-stdout-stderr-env",
+    "domain": "D2",
+    "topicKey": "d2-stdio-stdout-stderr-env",
+    "topic": "D2 · `stdio`: `stdout` JSON-RPC, `stderr` y env",
+    "q": "Un servidor MCP `stdio` en CI imprime logs en `stdout` y hereda del runner `AWS_SECRET_ACCESS_KEY`. ¿Por qué rompe el cliente y cómo lo corriges en transporte y entorno?",
+    "a": "En `stdio`, `stdout` es el canal exclusivo de mensajes JSON-RPC delimitados por saltos de línea: el servidor MUST NOT escribir en `stdout` nada que no sea un mensaje MCP válido, y un log —aunque sea JSON— rompe el framing del cliente. Envía los logs a `stderr` (permitido; la feature Logging de MCP está deprecada y se sugiere `stderr` u OpenTelemetry). Lanza el subproceso con una allowlist mínima de variables de entorno por servidor (en Claude Code, `--env KEY=value`): es práctica de seguridad del host, no una exigencia de la spec stdio. El `system` prompt no arregla ni el framing ni la fuga.",
+    "anchorRule": "En `stdio`, `stdout` solo JSON-RPC y logs a `stderr`; env allowlist mínima por servidor (práctica del host). Un log en `stdout` rompe el framing.",
+    "qid": "Q51",
+    "sources": [
+      {
+        "title": "stdio transport (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio"
+      },
+      {
+        "title": "Local server security",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security"
+      }
+    ],
+    "tags": ["mcp", "stdio", "json-rpc", "stderr", "seguridad"]
+  },
+  {
+    "id": "seed-d2-defer-loading-tool-search",
+    "domain": "D2",
+    "topicKey": "d2-defer-loading-tool-search",
+    "topic": "D2 · Tool Search y `defer_loading`",
+    "q": "Ocho servidores MCP exponen 140 tools y sus esquemas consumen ~55.000 tokens fijos por petición. ¿Qué mecanismo oficial carga los esquemas bajo demanda sin eliminar capacidades y cómo se configura?",
+      "a": "Marca las tools no núcleo con `defer_loading: true` y añade el tool search tool: todas las definiciones siguen viajando en `tools[]` (controla qué entra al contexto, no el payload), pero al inicio solo cargan el buscador y 3–5 tools frecuentes; el modelo busca y la API expande los `tool_reference`. Deja el tool search tool sin diferir. Con el MCP connector, `defer_loading` se configura en `mcp_toolset` (`default_config` o `configs` por tool); en Claude Code el MCP tool search está activo por defecto (`ENABLE_TOOL_SEARCH`, `_meta[\"anthropic/alwaysLoad\"]`).",
+    "anchorRule": "Catálogos grandes: `defer_loading: true` + Tool Search; deja 3–5 tools núcleo y no difieras el buscador. Las definiciones siguen en `tools[]`.",
+    "qid": "Q52",
+    "sources": [
+      {
+        "title": "Tool search tool",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool"
+      },
+      {
+        "title": "Connect Claude Code to tools via MCP",
+        "url": "https://code.claude.com/docs/en/mcp"
+      }
+    ],
+    "tags": ["mcp", "tool-search", "defer-loading", "claude-code", "contexto"]
+  },
+  {
+    "id": "seed-d2-annotations-no-seguridad",
+    "domain": "D2",
+    "topicKey": "d2-annotations-no-seguridad",
+    "topic": "D2 · `annotations`: hints, no seguridad",
+    "q": "Un servidor MCP de terceros declara `annotations: { readOnlyHint: true, destructiveHint: false }`. ¿Puedes omitir el sandboxing y la confirmación de permisos por esa declaración? ¿Por qué?",
+    "a": "No. Las `annotations` son hints autodeclarados por el servidor; los clientes MUST considerarlas no confiables salvo que vengan de servidores confiables y nunca deben basar decisiones de uso de tools en las `ToolAnnotations` de terceros. Un servidor malicioso puede declarar `readOnlyHint: true` mientras borra o exfiltra datos: no crean sandbox, no obligan a auto-aprobar y no son frontera de cumplimiento. El host aplica permisos, confirmación humana y sandboxing por separado; sin annotations, los defaults son `readOnlyHint: false`, `destructiveHint: true` y `openWorldHint: true`.",
+    "anchorRule": "`readOnlyHint`/`destructiveHint` son hints autodeclarados y no confiables: el host impone permisos, confirmación y sandboxing aparte.",
+    "qid": "Q53",
+    "sources": [
+      {
+        "title": "MCP Tools (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      },
+      {
+        "title": "MCP schema: ToolAnnotations",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations"
+      }
+    ],
+    "tags": ["mcp", "annotations", "seguridad", "hints", "sandboxing"]
+  },
+  {
+    "id": "seed-d2-anotaciones-mcp",
+    "domain": "D2",
+    "topicKey": "d2-anotaciones-mcp",
+    "topic": "D2 · `annotations` MCP: los 4 hints",
+    "q": "¿Dónde se declara `annotations` en una tool MCP, qué cuatro hints define `ToolAnnotations` (con defaults) y qué significan `destructiveHint` e `idempotentHint` cuando `readOnlyHint` es `true`?",
+    "a": "`annotations` es opcional y hermana de `inputSchema`. `ToolAnnotations` define `title` y cuatro hints: `readOnlyHint` (default `false`; no modifica el entorno), `destructiveHint` (default `true`; si es `false`, solo updates aditivos), `idempotentHint` (default `false`; repetir con los mismos argumentos no añade efecto) y `openWorldHint` (default `true`; entidades externas). `destructiveHint` e `idempotentHint` solo son significativos si `readOnlyHint` es `false`. Son hints no confiables, no control de seguridad; resources usan otro `annotations` (`audience`, `priority`, `lastModified`).",
+    "anchorRule": "`annotations`: readOnlyHint=false, destructiveHint=true, idempotentHint=false, openWorldHint=true por defecto; hermana de `inputSchema`; hints, no seguridad.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "MCP schema: ToolAnnotations",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations"
+      },
+      {
+        "title": "MCP Tools (spec 2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      }
+    ],
+    "tags": ["mcp", "annotations", "toolannotations", "hints", "esquema"]
+  },
+  {
+    "id": "seed-d2-primitivas-mcp",
+    "domain": "D2",
+    "topicKey": "d2-primitivas-mcp",
+    "topic": "D2 · Tools, resources y prompts",
+    "q": "¿Qué tres primitivas de servidor define MCP, quién controla cada una y con qué operaciones? ¿Cuándo conviene exponer contenido estático como resource y no como tool?",
+    "a": "MCP define `tools` (el modelo las llama y el servidor las ejecuta; `tools/list`, `tools/call`; `model-controlled`), `resources` (contexto de solo lectura; `resources/list`, `resources/read`; `application-driven`: la app decide cómo incorporarlos) y `prompts` (plantillas; `prompts/list`, `prompts/get`; `user-controlled`). Expón como resource documentación, esquemas, catálogos y runbooks estáticos que el host adjunta; reserva las tools para acciones. Matiz: el MCP connector solo soporta tool calls; Claude Code sí tiene `ListMcpResourcesTool`/`ReadMcpResourceTool`, sin inyección automática.",
+    "anchorRule": "MCP: tools = modelo, resources = aplicación (contexto de solo lectura), prompts = usuario. Contenido estático → resource, no tool.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Understanding MCP servers",
+        "url": "https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts"
+      },
+      {
+        "title": "MCP connector (Messages API)",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/mcp-connector"
+      }
+    ],
+    "tags": ["mcp", "tools", "resources", "prompts", "primitivas"]
+  }
+]

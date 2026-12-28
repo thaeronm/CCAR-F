@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrenador de Retención · Leitner + Carga Cognitiva</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #111827; --card: #1e293b; --border: #334155;
+      --text: #e2e8f0; --muted: #94a3b8; --ok: #10b981; --warn: #f59e0b; --err: #ef4444; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); max-width: 920px; margin-inline: auto; }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 0.92rem; }
+    .grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; font-size: 0.85rem; }
+    .pill { background: var(--card); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-height: 170px; }
+    .tag { font-size: 0.75rem; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+    .q { font-size: 1.05rem; margin: 8px 0 12px; line-height: 1.45; }
+    .ans { display: none; border-top: 1px dashed var(--border); padding-top: 12px; margin-top: 12px; color: #cbd5e1; font-size: 0.94rem; }
+    .ans.show { display: block; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button, input, textarea {
+      border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); padding: 8px 12px; font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.ok { border-color: var(--ok); color: #6ee7b7; }
+    button.err { border-color: var(--err); color: #fca5a5; }
+    button.accent { border-color: var(--accent); color: #7dd3fc; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    input, textarea { width: 100%; }
+    .rule-banner { background: rgba(245, 158, 11, 0.12); border: 1px solid var(--warn); color: #fde68a; padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Entrenador de Retención (Leitner + Carga Cognitiva)</h1>
+  <p class="sub">Sesiones cortas: primero intenta recordar (sin releer), luego califica. Caja 1 = repaso hoy · Caja 2 = 2 días · Caja 3 = 7 días.</p>
+
+  <div class="rule-banner">
+    <strong>Ancla activa (D1):</strong> 1 turno <code>assistant</code> con N <code>tool_use</code> → 1 mensaje <code>user</code> con N <code>tool_result</code> primero (y su <code>tool_use_id</code>).
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="stats" id="stats"></div>
+      <div class="card" id="card"></div>
+      <div class="row">
+        <button class="accent" onclick="toggleAns()">Revelar respuesta (evocar primero)</button>
+        <button class="err" onclick="grade(false)">No lo recordé (Caja 1)</button>
+        <button class="ok" onclick="grade(true)">Lo recordé (Subir caja)</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="tag">Añadir regla / fallo</div>
+      <label>Tópico (ej. D1 · Multi-Agent)</label>
+      <input id="topic" placeholder="D1 · tool_use" />
+      <label>Pregunta corta (1 idea)</label>
+      <input id="prompt" placeholder="¿Dónde van los tool_result si hay 3 llamadas?" />
+      <label>Respuesta-ancla (1 línea)</label>
+      <textarea id="answer" rows="2" placeholder="Todos juntos al inicio de un único mensaje user."></textarea>
+      <div class="row">
+        <button class="ok" onclick="addCard()">Guardar tarjeta</button>
+        <button onclick="exportJson()">Exportar JSON</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const DAY = 86400000;
+    const INTERVALS = { 1: 0, 2: 2 * DAY, 3: 7 * DAY };
+    const STORAGE_KEY = "leitner_cards_v1";
+
+    const seed = [
+      { id: 1, topic: "D1 · Paralelismo", q: "¿Qué causa que Claude deje de paralelizar 3 tool_use tras varios turnos?", a: "Devolver tool_result en mensajes user separados en vez de agruparlos en uno.", box: 1, due: 0 },
+      { id: 2, topic: "D1 · Orden API", q: "¿En qué posición del content de user deben ir los bloques tool_result?", a: "Primero (antes de cualquier bloque text); si no, error 400.", box: 1, due: 0 },
+      { id: 3, topic: "CLT · Memoria", q: "¿Cómo reduces el efecto de información transitoria al estudiar?", a: "Dejando un ancla escrita/estática visible y en micro-lotes.", box: 1, due: 0 }
+    ];
+
+    let cards = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || seed;
+    let current = null;
+    let revealed = false;
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(cards)); }
+
+    function pickDue() {
+      const now = Date.now();
+      const due = cards.filter(c => c.due <= now).sort((a, b) => a.box - b.box || a.due - b.due);
+      current = due[0] || cards[0] || null;
+      revealed = false;
+      render();
+    }
+
+    function render() {
+      const now = Date.now();
+      const dueCount = cards.filter(c => c.due <= now).length;
+      document.getElementById("stats").innerHTML =
+        `<span class="pill">Pendientes hoy: <strong>${dueCount}</strong></span>` +
+        `<span class="pill">Total: <strong>${cards.length}</strong></span>` +
+        `<span class="pill">Caja actual: <strong>${current ? current.box : "-"}</strong></span>`;
+
+      if (!current) {
+        document.getElementById("card").innerHTML = "<p>Sin tarjetas.</p>";
+        return;
+      }
+      document.getElementById("card").innerHTML =
+        `<div class="tag">${esc(current.topic)}</div>` +
+        `<div class="q">${esc(current.q)}</div>` +
+        `<div class="ans ${revealed ? "show" : ""}"><strong>Respuesta:</strong> ${esc(current.a)}</div>`;
+    }
+
+    function toggleAns() { revealed = !revealed; render(); }
+
+    function grade(ok) {
+      if (!current) return;
+      current.box = ok ? Math.min(3, current.box + 1) : 1;
+      current.due = Date.now() + INTERVALS[current.box];
+      save();
+      pickDue();
+    }
+
+    function addCard() {
+      const topic = document.getElementById("topic").value.trim() || "General";
+      const q = document.getElementById("prompt").value.trim();
+      const a = document.getElementById("answer").value.trim();
+      if (!q || !a) return;
+      cards.unshift({ id: Date.now(), topic, q, a, box: 1, due: 0 });
+      save();
+      document.getElementById("prompt").value = "";
+      document.getElementById("answer").value = "";
+      pickDue();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(cards, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "cuaderno-leitner.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function esc(s) { return s.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    pickDue();
+  </script>
+</body>
+</html>

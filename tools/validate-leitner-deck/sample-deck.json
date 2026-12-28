@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "app": "CCAR-F Studio",
+  "exportedAt": "2026-12-26T20:45:00.000Z",
+  "notebookIds": ["Q01", "Q02", "Q21"],
+  "cards": [
+    {
+      "id": "seed-d1-parallel",
+      "topic": "D1 · Contratos tool_use / tool_result",
+      "q": "Cuando Claude emite N bloques tool_use en paralelo en un mismo turno assistant, ¿cómo debe construirse el siguiente mensaje user?",
+      "a": "En un único mensaje user que incluya los N bloques tool_result al inicio, cada uno emparejado por tool_use_id antes de cualquier bloque text.",
+      "box": 1,
+      "due": 0,
+      "qid": "Q01",
+      "domain": "D1",
+      "anchorRule": "1 turno assistant con N tool_use -> 1 mensaje user con N tool_result primero.",
+      "source": "seed",
+      "reviews": 0,
+      "lapses": 0,
+      "createdAt": 1735245900000,
+      "updatedAt": 1735245900000
+    },
+    {
+      "id": "seed-d1-pause-turn",
+      "topic": "D1 · Ciclo de agente y stop_reason",
+      "q": "¿Qué significa stop_reason == \"pause_turn\" y qué debes hacer en el siguiente request?",
+      "a": "El servidor pausó un bucle largo de server-side tools; debes reenviar la conversación incluyendo el contenido del turno pausado (sin inventar tool_result locales) para que continúe.",
+      "box": 1,
+      "due": 0,
+      "qid": "Q02",
+      "domain": "D1",
+      "anchorRule": "pause_turn -> reenvía la respuesta del assistant tal cual para reanudar sin tool_result falsos.",
+      "source": "seed",
+      "reviews": 0,
+      "lapses": 0,
+      "createdAt": 1735245900000,
+      "updatedAt": 1735245900000
+    },
+    {
+      "id": "seed-d3-pretooluse-exit2",
+      "topic": "D3 · Claude Code Hooks (PreToolUse)",
+      "q": "¿Qué efecto tiene devolver código de salida 2 desde un hook PreToolUse?",
+      "a": "Bloquea la ejecución de la herramienta y devuelve el contenido de stderr como retroalimentación directa a Claude para que corrija su acción.",
+      "box": 2,
+      "due": 1735418700000,
+      "qid": "Q21",
+      "domain": "D3",
+      "anchorRule": "PreToolUse exit 2 = bloqueo duro + stderr retroalimentado a Claude.",
+      "source": "seed",
+      "reviews": 1,
+      "lapses": 0,
+      "createdAt": 1735245900000,
+      "updatedAt": 1735245900000
+    }
+  ]
+}

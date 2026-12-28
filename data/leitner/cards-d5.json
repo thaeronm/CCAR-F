@@ -1,0 +1,314 @@
+[
+  {
+    "id": "seed-d5-compact-reemplaza",
+    "domain": "D5",
+    "topicKey": "d5-resumen-reemplaza-historial",
+    "topic": "D5 · Compactar reemplaza historial; anexar no libera",
+    "q": "Una sesión larga de Claude Code está al límite de contexto. El equipo escribe un resumen y lo añade al final de la misma conversación, y la calidad empeora. ¿Por qué no libera espacio y qué práctica sí lo hace?",
+    "a": "Anexar un resumen no libera espacio: los turnos antiguos siguen en la ventana y el resumen solo suma tokens y ruido. El resumen debe reemplazar el historial: `/compact` sustituye la conversación por un resumen estructurado (admite foco) y un contexto fresco sembrado con el resumen cumple la misma función. Claude Code además auto-compacta al acercarse a la ventana, ajustable con `/autocompact`.",
+    "anchorRule": "Resumir libera contexto solo si REEMPLAZA el historial (`/compact` o contexto fresco); anexarlo a una ventana llena la empeora.",
+    "qid": "Q26",
+    "sources": [
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      },
+      {
+        "title": "Explore the context window",
+        "url": "https://code.claude.com/docs/en/context-window"
+      }
+    ],
+    "tags": [
+      "compaction",
+      "contexto",
+      "resumen",
+      "claude-code"
+    ]
+  },
+  {
+    "id": "seed-d5-long-context",
+    "domain": "D5",
+    "topicKey": "d5-contexto-largo-documentos",
+    "topic": "D5 · Contexto largo: documentos, etiquetas y citas",
+    "q": "Vas a analizar varios informes extensos en una sola llamada. ¿Cómo se ordenan y delimitan los documentos, dónde va la pregunta y qué extracción conviene pedir antes de responder?",
+    "a": "En inputs largos (20k+ tokens), coloca los documentos primero, cada uno dentro de `<document>` con `<document_content>` y metadatos como `<source>`, y deja la pregunta e instrucciones al final. La doc reporta hasta un 30 % de mejora cuando la consulta va al final, no por poner los documentos primero. Pide además que extraiga primero citas literales relevantes (word-for-word quotes) antes de responder; el wrapper externo con índice es convención de ejemplo, no sintaxis obligatoria.",
+    "anchorRule": "En contexto largo: documentos al inicio en `<document>` con `<source>`, pregunta al final y citas literales antes de responder.",
+    "qid": "Q27",
+    "sources": [
+      {
+        "title": "Prompting best practices",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+      },
+      {
+        "title": "Reduce hallucinations",
+        "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+      }
+    ],
+    "tags": [
+      "long-context",
+      "xml",
+      "citas",
+      "prompt-engineering"
+    ]
+  },
+  {
+    "id": "seed-d5-agregacion-jerarquica",
+    "domain": "D5",
+    "topicKey": "d5-agregacion-jerarquica",
+    "topic": "D5 · Lost-in-the-middle y agregación jerárquica",
+    "q": "Al sintetizar 60 auditorías extensas en una sola llamada se omiten hallazgos del medio (lost-in-the-middle). ¿Qué arquitectura ataca la causa y qué mitigación de posición es complementaria?",
+    "a": "Regla de examen: con muchos documentos en una sola ventana, la evidencia del medio se omite (lost-in-the-middle); la doc respalda que la recuperación cae al crecer los tokens. La arquitectura que ataca la causa es la agregación jerárquica: sintetizar grupos pequeños por separado y luego una síntesis de síntesis con resúmenes estructurados, usando subagentes que devuelven resúmenes condensados. El position-aware ordering (hallazgos clave al inicio y encabezados explícitos) complementa; un índice o reordenar por longitud no sustituye la agregación.",
+    "anchorRule": "Contra lost-in-the-middle: agrega jerárquicamente (lotes pequeños → síntesis de síntesis); un índice no sustituye la agregación.",
+    "qid": "Q28",
+    "sources": [
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      },
+      {
+        "title": "Building effective AI agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    ],
+    "tags": [
+      "lost-in-the-middle",
+      "agregacion-jerarquica",
+      "subagentes",
+      "contexto"
+    ]
+  },
+  {
+    "id": "seed-d5-muestreo-estratificado",
+    "domain": "D5",
+    "topicKey": "d5-muestreo-estratificado",
+    "topic": "D5 · Muestreo estratificado para revisión humana",
+    "q": "En una extracción masiva, la mayoría de los errores costosos se concentra en baja confianza y segmentos complejos, pero QA revisa una muestra aleatoria simple. ¿Cómo debe estratificarse la revisión humana y por qué no basta agrandar la muestra?",
+    "a": "Regla de examen: estratifica la muestra por bucket de confianza y por segmento, sobrerrepresentando baja confianza y casos complejos, y mantén un estrato de control en alta confianza para detectar errores silenciosos y calibrar. Agrandar una muestra aleatoria simple gasta casi todo el esfuerzo en casos fáciles. La doc respalda el principio con revisión humana periódica y calibración, y con métricas reportadas por data slices, porque el agregado puede ocultar mal desempeño en un segmento.",
+    "anchorRule": "HITL: estratifica por bucket de confianza y segmento (con control en alta confianza); agrandar la muestra aleatoria simple es la trampa.",
+    "qid": "Q29",
+    "sources": [
+      {
+        "title": "Demystifying evals for AI agents",
+        "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+      },
+      {
+        "title": "Building strong safety evaluations",
+        "url": "https://www.anthropic.com/research/building-strong-safety-evaluations"
+      }
+    ],
+    "tags": [
+      "hitl",
+      "muestreo-estratificado",
+      "confianza",
+      "calibracion"
+    ]
+  },
+  {
+    "id": "seed-d5-vacio-vs-error-citas",
+    "domain": "D5",
+    "topicKey": "d5-http-200-vacio-citas",
+    "topic": "D5 · `HTTP 200 []` no es fallo; citas verificables",
+    "q": "El endpoint de garantías responde `HTTP 200` con cuerpo `[]` y el equipo lo escala como fallo de acceso; además acepta citas escritas de memoria. ¿Qué distinción de estado y qué validación de citas exige el diseño confiable?",
+    "a": "Regla de examen: `HTTP 200` con `[]` es una consulta exitosa sin coincidencias (valid empty result), no un fallo de acceso; el escalado sigue la política de negocio. Un fallo de acceso es `401`/`403`, `5xx` o timeout, no un `200` vacío. La doc de citations garantiza punteros válidos (`cited_text`, `document_index`, `start_char_index`, `end_char_index`), pero no que cada campo tenga al menos una cita: exige citas verificables y valida su cobertura en código.",
+    "anchorRule": "`200 []` es consulta exitosa sin resultados (no fallo de acceso); el escalado es por política y las citas se validan en código.",
+    "qid": "Q30",
+    "sources": [
+      {
+        "title": "Citations",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/citations"
+      },
+      {
+        "title": "Search results",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/search-results"
+      }
+    ],
+    "tags": [
+      "empty-result",
+      "citas",
+      "validacion",
+      "escalacion"
+    ]
+  },
+  {
+    "id": "seed-d5-retry-vs-validacion",
+    "domain": "D5",
+    "topicKey": "d5-retry-timeout-vs-validacion",
+    "topic": "D5 · Backoff para timeout; re-prompt para validación",
+    "q": "Un pipeline MCP sufre timeouts `HTTP 504` transitorios y, a veces, salidas que no cuadran con la validación de negocio. El código re-promptea ambos con un mensaje genérico. ¿Qué recuperación corresponde a cada fallo y con qué límites?",
+    "a": "Separa capas: los timeouts, `429` y `5xx` transitorios de una tool se reintentan en el harness con backoff exponencial y `retry-after`/`x-should-retry`, sin gastar re-prompts al modelo; el SDK de la API reintenta conexión, timeouts, `408`, `409`, `429` y `500+` con backoff de 0,5–8 s. Los fallos de esquema o de contenido se re-promptean al modelo con el error exacto y un tope acotado de reintentos antes de escalar. En MCP, un fallo de ejecución viaja como `isError: true` (Tool Execution Error), distinto de un Protocol Error; la spec no exige backoff.",
+    "anchorRule": "Timeout o `5xx`/`429` transitorio → backoff en el harness sin re-prompt; fallo de validación → re-prompt con el error exacto y tope acotado.",
+    "qid": "Q43",
+    "sources": [
+      {
+        "title": "Claude API errors",
+        "url": "https://platform.claude.com/docs/en/api/errors"
+      },
+      {
+        "title": "MCP tools specification (2026-07-28)",
+        "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+      }
+    ],
+    "tags": [
+      "mcp",
+      "reintentos",
+      "backoff",
+      "validacion"
+    ]
+  },
+  {
+    "id": "seed-d5-fuentes-conflictivas",
+    "domain": "D5",
+    "topicKey": "d5-fuentes-conflictivas-atribucion",
+    "topic": "D5 · Fuentes conflictivas: atribuir sin promediar",
+    "q": "Tres estudios de 2018, 2021 y 2024 reportan eficacias distintas para el mismo tratamiento y difieren en población y protocolo. ¿Cómo debe presentar el agente esas cifras en conflicto?",
+    "a": "Regla de examen: ante cifras o fuentes conflictivas, reporta cada dato atribuido a su fuente, población y fecha o versión, anota el conflicto y explica por qué discrepan; no promedies ni ocultes fuentes. La doc respalda la atribución de cada claim a su fuente, las citas exactas y el workflow de síntesis con conflicting viewpoints y verificación de citas; CitationAgent atribuye todos los hallazgos. Un agregado único pierde trazabilidad y puede ocultar diferencias clínicas o regulatorias.",
+    "anchorRule": "Fuentes en conflicto: atribuye cada cifra a fuente, población y fecha/versión y anota la discrepancia; no promedies ni ocultes.",
+    "qid": "Q44",
+    "sources": [
+      {
+        "title": "How we built our multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      },
+      {
+        "title": "Skill authoring best practices",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices"
+      }
+    ],
+    "tags": [
+      "provenance",
+      "fuentes-conflictivas",
+      "atribucion",
+      "sintesis"
+    ]
+  },
+  {
+    "id": "seed-d5-scratchpad-multisesion",
+    "domain": "D5",
+    "topicKey": "d5-scratchpad-multisesion",
+    "topic": "D5 · Scratchpad multisesión sin inflar `CLAUDE.md`",
+    "q": "Un equipo pega cada decisión, bug y avance de una migración multi-día dentro de `CLAUDE.md`, que crece sin control. ¿Qué debe vivir en `CLAUDE.md` y dónde se guarda el estado vivo entre sesiones?",
+    "a": "`CLAUDE.md` se carga en cada sesión y cada línea consume atención en todas las tareas: mantenlo corto (la guía recomienda <200 líneas) y reservado a instrucciones persistentes del repositorio. El estado vivo va en un scratchpad en disco —por ejemplo `NOTES.md` o un `claude-progress.txt` con lista de features y git— que se lee al iniciar sesión y se actualiza o compacta al cerrarla. `CONTEXT.md` no es una convención documentada; no pegues el diario de avances en `CLAUDE.md`.",
+    "anchorRule": "`CLAUDE.md` corto (reglas persistentes); el estado vivo va en un scratchpad/progress log que se lee al inicio y se compacta al cierre.",
+    "qid": "Q45",
+    "sources": [
+      {
+        "title": "Best practices for Claude Code",
+        "url": "https://code.claude.com/docs/en/best-practices"
+      },
+      {
+        "title": "Effective harnesses for long-running agents",
+        "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+      }
+    ],
+    "tags": [
+      "scratchpad",
+      "notas",
+      "claude-md",
+      "multi-sesion"
+    ]
+  },
+  {
+    "id": "seed-d5-tool-result-verboso",
+    "domain": "D5",
+    "topicKey": "d5-salidas-tool-verbosas",
+    "topic": "D5 · Tool result verboso: resumen + log en disco",
+    "q": "Tu tool `run_test_suite` devuelve ~65.000 tokens de `stdout` por ejecución y agota la ventana en tres iteraciones. ¿Cómo rediseñar el `tool_result` para conservar alta señal y trazabilidad?",
+    "a": "Devuelve en `tool_result` un resumen estructurado y de alta señal —conteos pass/fail, tests fallidos y fragmentos breves de las aserciones— generado por código determinista en la herramienta, no por una instrucción de «ignora los PASS». Persiste el log completo en disco (p. ej. `.ci-logs/run-3.log`) y deja que el agente lo lea por rangos solo si lo necesita. La doc respalda paginación, selección de rangos, filtrado y truncado; Claude Code limita las respuestas de tools a 25.000 tokens por defecto, y limpiar `tool_result` antiguos (`tool result clearing`) es una forma segura de compactar.",
+    "anchorRule": "Tool result verboso → resumen estructurado y fragmentos de fallo en `tool_result`; log completo en disco y lectura por rangos bajo demanda.",
+    "qid": "Q60",
+    "sources": [
+      {
+        "title": "Writing effective tools for AI agents",
+        "url": "https://www.anthropic.com/research/writing-tools-for-agents"
+      },
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    ],
+    "tags": [
+      "tool-result",
+      "contexto",
+      "resumen",
+      "observabilidad"
+    ]
+  },
+  {
+    "id": "seed-d5-context-editing",
+    "domain": "D5",
+    "topicKey": "d5-context-editing",
+    "topic": "D5 · Context editing, tool result clearing y memory tool",
+    "q": "Para una conversación de larga duración, ¿qué hace la compactación server-side, qué añade context editing y cuándo conviene usar la memory tool?",
+    "a": "La compactación server-side es la estrategia primaria: resume y reemplaza turnos antiguos (`compaction: {\"type\": \"summarize\"}`, beta `compact-2026-09-04`, bloque `compaction`+`signature`). Context editing es el control fino (beta `context-management-2025-06-27`): con `context_management.edits` limpia `tool_result` antiguos (`clear_tool_uses_20250919`) y bloques `thinking` (`clear_thinking_20251015`) antes del prompt. La memory tool (`{\"type\": \"memory_20250818\", \"name\": \"memory\"}`) es client-side: archivos persistentes en `/memories` que Claude lee y edita; se combina con context editing.",
+    "anchorRule": "Compactación server-side = estrategia primaria; context editing limpia `tool_result`/`thinking` como control fino; memory tool guarda notas en `/memories`.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Context editing",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/context-editing"
+      },
+      {
+        "title": "Memory tool",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool"
+      }
+    ],
+    "tags": [
+      "context-editing",
+      "tool-result-clearing",
+      "memory-tool",
+      "memoria-externa"
+    ]
+  },
+  {
+    "id": "seed-d5-compaction-summary",
+    "domain": "D5",
+    "topicKey": "d5-compaction-summary",
+    "topic": "D5 · Compactación: qué conservar en el resumen",
+    "q": "Al compactar una sesión larga, ¿qué información debe conservar el resumen y cómo se comprueba después que lo crítico sobrevivió?",
+    "a": "Un buen resumen es estructurado, conciso y accionable: `Task Overview` (petición, criterios, restricciones), `Current State` (hecho, archivos y rutas), `Important Discoveries` (decisiones y errores), `Next Steps` y `Context to Preserve`. `/compact` reemplaza la conversación y admite foco para elegir qué conservar; el umbral es configurable (`/autocompact` o `context_token_threshold` en el SDK), no un porcentaje fijo. Tras compactar, verifica que lo crítico siga: el `CLAUDE.md` raíz se recarga y lo hablado se resume; los hooks `SessionStart` con fuente `compact` reinyectan contexto.",
+    "anchorRule": "Al compactar conserva decisiones, restricciones, rutas, estado de tareas, errores y próximos pasos; verifica que lo crítico sobreviva.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Context editing",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/context-editing"
+      },
+      {
+        "title": "Explore the context window",
+        "url": "https://code.claude.com/docs/en/context-window"
+      }
+    ],
+    "tags": [
+      "compaction",
+      "resumen",
+      "estado",
+      "verificacion"
+    ]
+  },
+  {
+    "id": "seed-d5-long-running-harness",
+    "domain": "D5",
+    "topicKey": "d5-long-running-harness",
+    "topic": "D5 · Harness para agentes de larga duración",
+    "q": "Un agente debe implementar ~200 requisitos en 12 sesiones independientes, pero intenta hacerlo todo de golpe o declara el proyecto listo sin probar. ¿Cómo estructuras el harness?",
+    "a": "Separa dos fases: un **Initializer Agent** en la sesión 1 (crea `init.sh`, `feature_list.json` con todos los ítems en `passing: false`, `claude-progress.txt` y commit base) y un **Incremental Coding Agent** en cada sesión siguiente. Este lee el progreso, arranca el entorno, implementa una sola feature, verifica end-to-end (única vía para pasar a `true`) y deja el repo limpio con commit Git.",
+    "anchorRule": "Usa Initializer + Incremental Agent con `feature_list.json`, `init.sh`, progreso y commits Git con verificación real por sesión.",
+    "qid": "Q65",
+    "sources": [
+      {
+        "title": "Effective harnesses for long-running agents",
+        "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+      },
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    ],
+    "tags": [
+      "harness",
+      "multi-sesion",
+      "feature-list",
+      "git"
+    ]
+  }
+]

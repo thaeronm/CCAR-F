@@ -1,0 +1,380 @@
+[
+  {
+    "id": "seed-d3-claude-md-cascada",
+    "domain": "D3",
+    "topicKey": "d3-cascada-claude-md",
+    "topic": "D3 · Cascada de CLAUDE.md y lazy-load",
+    "q": "¿En qué orden carga Claude Code los `CLAUDE.md` (managed, usuario, proyecto, local y subdirectorios) y cómo se resuelven los conflictos entre ellos?",
+    "a": "Se cargan de más amplio a más específico: managed policy → `~/.claude/CLAUDE.md` → proyecto (`./CLAUDE.md` o `./.claude/CLAUDE.md`) → `./CLAUDE.local.md`. Todo lo descubierto se concatena (no se sobrescribe), del directorio más alto al `cwd`; los `CLAUDE.md` de subdirectorios cargan on demand al leer, escribir o editar un archivo de la carpeta. Ante contradicciones, la doc dice que Claude \"may follow either one\": lo específico se lee al final, pero no hay override garantizado; el banco lo simplifica como «gana la regla más específica». Para lo inviolable usa hooks o `permissions.deny`.",
+    "anchorRule": "CLAUDE.md se concatena (managed → user → proyecto → local); subdirectorios cargan al tocar sus archivos y ante conflicto no hay override garantizado.",
+    "qid": "Q14",
+    "sources": [
+      {
+        "title": "How Claude remembers your project",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "title": "Extend Claude Code",
+        "url": "https://code.claude.com/docs/en/features-overview"
+      }
+    ],
+    "tags": [
+      "claude-md",
+      "cascada",
+      "lazy-load",
+      "memoria",
+      "conflictos"
+    ]
+  },
+  {
+    "id": "seed-d3-rules-equipo",
+    "domain": "D3",
+    "topicKey": "d3-reglas-equipo-claude-md",
+    "topic": "D3 · Reglas de equipo y rules con paths",
+    "q": "¿Dónde deben vivir las convenciones compartidas de un equipo en Claude Code y cómo se aplican reglas específicas solo a archivos `*.sql` sin cargarlas en cada sesión?",
+    "a": "Las convenciones de equipo viven en Git en `./CLAUDE.md` (o `./.claude/CLAUDE.md`) y `./.claude/rules/*.md`. Una regla como `.claude/rules/sql.md` con frontmatter `paths: [\"**/*.sql\"]` es path-scoped: se carga cuando Claude usa `Read`, `Write` o `Edit` (o lee por Bash) sobre un archivo que coincide, no con `sed -i`; las reglas sin `paths` cargan al inicio con la misma prioridad que `.claude/CLAUDE.md`. `./CLAUDE.local.md` es personal y va en `.gitignore`; `~/.claude/CLAUDE.md` y `~/.claude/rules/` son personales.",
+    "anchorRule": "Equipo → ./CLAUDE.md y .claude/rules/*.md en Git; `paths:` acota por glob; CLAUDE.local.md es personal y va en .gitignore.",
+    "qid": "Q15",
+    "sources": [
+      {
+        "title": "How Claude remembers your project",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "title": "Extend Claude Code",
+        "url": "https://code.claude.com/docs/en/features-overview"
+      }
+    ],
+    "tags": [
+      "claude-md",
+      "rules",
+      "paths",
+      "equipo",
+      "glob"
+    ]
+  },
+  {
+    "id": "seed-d3-claude-md-cwd",
+    "domain": "D3",
+    "topicKey": "d3-cwd-descubrimiento-claude-md",
+    "topic": "D3 · Descubrimiento de CLAUDE.md por cwd en -p",
+    "q": "Un job de CI ejecuta `claude -p` desde `/tmp/ci-runner`, pero el repositorio está en `/workspace/billing-service` y su `CLAUDE.md` se ignora. ¿Cómo debe resolverse sin copiar archivos?",
+    "a": "`CLAUDE.md` y `CLAUDE.local.md` se descubren desde el directorio de trabajo actual (`cwd`) y sus padres, también en `claude -p`; no existe un flag `--claude-md`. La corrección es fijar el `cwd` con `working-directory` o `cd /workspace/billing-service` antes de invocar `claude -p`; evita `--bare`, que omite la autodetección de `CLAUDE.md` (y de hooks, skills, MCP y auto memory). `--add-dir` no carga el `CLAUDE.md` de los directorios añadidos salvo con `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.",
+    "anchorRule": "CLAUDE.md se descubre desde el cwd, también en `claude -p`; no existe `--claude-md`: cambia el working directory.",
+    "qid": "Q16",
+    "sources": [
+      {
+        "title": "How Claude remembers your project",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "title": "Run Claude Code programmatically",
+        "url": "https://code.claude.com/docs/en/headless"
+      }
+    ],
+    "tags": [
+      "claude-md",
+      "headless",
+      "cwd",
+      "ci",
+      "bare"
+    ]
+  },
+  {
+    "id": "seed-d3-matcher-vs-if",
+    "domain": "D3",
+    "topicKey": "d3-matcher-nombres-tools",
+    "topic": "D3 · matcher de hooks vs campo if",
+    "q": "Un hook `PreToolUse` con `\"matcher\": \"Edit(infra/prod/*)\"` nunca se dispara. ¿Qué filtra realmente `matcher` y cómo se restringe por ruta o argumentos?",
+    "a": "En eventos de tool, `matcher` se compara con `tool_name` (`Bash`, `Edit|Write`, `mcp__.*`); `Edit(infra/prod/*)` no coincide con `Edit`, por eso el hook nunca se dispara. Para filtrar por ruta o argumentos, el script lee el JSON de stdin (`tool_input.file_path`, `tool_input.command`) o el handler usa el campo `if` con sintaxis de permiso (`\"Bash(rm *)\"`, `\"Edit(*.ts)\"`). `if` va en el handler individual, solo se evalúa en eventos de tool (y en `PreSkillShellCommand`) y es best-effort en Bash: para garantías usa reglas de permiso.",
+    "anchorRule": "`matcher` filtra solo nombres de tool (Bash, Edit|Write); para rutas o argumentos usa `tool_input` por stdin o `if` en el handler.",
+    "qid": "Q17",
+    "sources": [
+      {
+        "title": "Hooks reference",
+        "url": "https://code.claude.com/docs/en/hooks"
+      },
+      {
+        "title": "Automate actions with hooks",
+        "url": "https://code.claude.com/docs/en/hooks-guide"
+      }
+    ],
+    "tags": [
+      "hooks",
+      "matcher",
+      "if",
+      "pretooluse",
+      "tool-input"
+    ]
+  },
+  {
+    "id": "seed-d3-pretooluse-exit2",
+    "domain": "D3",
+    "topicKey": "d3-pretooluse-falsos-positivos",
+    "topic": "D3 · PreToolUse con exit 2 y falsos positivos",
+    "q": "Un hook `PreToolUse` en `Bash` bloquea con `exit 2` cualquier comando que contenga `rm`, incluido `git commit -m \"confirm\"`. ¿Cómo corriges los falsos positivos sin perder la protección?",
+    "a": "El guard debe seguir en `PreToolUse`, antes de la tool: afina el patrón (`if: \"Bash(rm *)\"` o `tool_input.command` en el script) y bloquea con `exit 2` y el motivo en `stderr`, que Claude recibe como error. `exit 0` no decide: sin JSON de bloqueo la acción sigue el flujo normal de permisos, y `stderr` con `exit 0` no se muestra a Claude. Si el hook falla o expira, la tool continúa por defecto; para fail-closed añade `\"onFailure\": \"block\"` (v2.1.295+). No lo muevas a `PostToolUse`: el comando ya se ejecutó.",
+    "anchorRule": "En PreToolUse, `exit 2` + stderr bloquea y explica; `exit 0` no decide. Afina el patrón y usa `onFailure: \"block\"` para fail-closed.",
+    "qid": "Q18",
+    "sources": [
+      {
+        "title": "Hooks reference",
+        "url": "https://code.claude.com/docs/en/hooks"
+      },
+      {
+        "title": "Automate actions with hooks",
+        "url": "https://code.claude.com/docs/en/hooks-guide"
+      }
+    ],
+    "tags": [
+      "hooks",
+      "pretooluse",
+      "exit-code",
+      "seguridad",
+      "stderr"
+    ]
+  },
+  {
+    "id": "seed-d3-claude-md-vs-hooks",
+    "domain": "D3",
+    "topicKey": "d3-claude-md-vs-hooks",
+    "topic": "D3 · CLAUDE.md probabilístico vs hooks deterministas",
+    "q": "Tu `CLAUDE.md` exige `npm run typecheck` antes de cada commit y prohíbe tocar `db/migrations/applied/`, pero Claude falla la regla en sesiones largas. ¿Qué cambio da una garantía real?",
+    "a": "`CLAUDE.md` es contexto, no configuración aplicada: guía probabilística. Para lo inviolable usa hooks deterministas: un `PreToolUse` con matcher `Edit|Write` que lea `tool_input.file_path` y bloquee `db/migrations/applied/` con `exit 2` + `stderr`, más un handler para `Bash` que inspeccione `tool_input.command`; y un `Stop` hook que ejecute `pnpm tsc --noEmit 1>&2 || exit 2` para impedir terminar hasta que pase el typecheck (o `PreToolUse` sobre `Bash(git commit *)`). Añade `\"onFailure\": \"block\"` para que un fallo del hook también bloquee; `CLAUDE.md` queda como guía.",
+    "anchorRule": "CLAUDE.md es guía probabilística; si una regla crítica falla, conviértela en hook determinista (PreToolUse/Stop) con `exit 2`.",
+    "qid": "Q19",
+    "sources": [
+      {
+        "title": "Best practices for Claude Code",
+        "url": "https://code.claude.com/docs/en/best-practices"
+      },
+      {
+        "title": "How Claude remembers your project",
+        "url": "https://code.claude.com/docs/en/memory"
+      }
+    ],
+    "tags": [
+      "claude-md",
+      "hooks",
+      "determinismo",
+      "stop",
+      "pretooluse"
+    ]
+  },
+  {
+    "id": "seed-d3-imports-eager",
+    "domain": "D3",
+    "topicKey": "d3-imports-eager-rules-lazy",
+    "topic": "D3 · Imports @path eager vs rules con paths",
+    "q": "Divides un `CLAUDE.md` de 1.400 líneas en `@docs/react.md`, `@docs/sql.md`, etc., pero el consumo inicial de tokens no baja. ¿Por qué y cómo lograr carga condicional?",
+    "a": "Los imports `@path/to/import` en `CLAUDE.md` son **eager**: se expanden y cargan en contexto junto al archivo que los importa, así que no reducen el coste inicial. Son recursivos (máx. 4 saltos), relativos al archivo que importa; un import externo al working directory pide aprobación la primera vez en sesión interactiva (en `-p` no hay prompt: carga solo si ya se aprobó). Para carga condicional real usa `./.claude/rules/*.md` con frontmatter `paths:` (globs): se cargan cuando Claude usa `Read`, `Write` o `Edit` (o lee por Bash) sobre un archivo que coincide, no con cambios vía `sed -i`.",
+    "anchorRule": "Los imports `@path` cargan eager al inicio (máx. 4 saltos); para carga por archivo usa `.claude/rules/*.md` con `paths:`.",
+    "qid": "Q37",
+    "sources": [
+      {
+        "title": "How Claude remembers your project",
+        "url": "https://code.claude.com/docs/en/memory"
+      },
+      {
+        "title": "Extend Claude Code",
+        "url": "https://code.claude.com/docs/en/features-overview"
+      }
+    ],
+    "tags": [
+      "claude-md",
+      "imports",
+      "rules",
+      "paths",
+      "contexto"
+    ]
+  },
+  {
+    "id": "seed-d3-skills-progressive",
+    "domain": "D3",
+    "topicKey": "d3-skills-progressive-disclosure",
+    "topic": "D3 · Skills y progressive disclosure",
+    "q": "Un runbook de 350 líneas para releases mensuales no tiene ruta fija y se usa 2 veces al mes. ¿Cómo empaquetarlo en Claude Code para no pagar su contexto en cada sesión?",
+    "a": "Empaquétalo como Agent Skill de proyecto en `.claude/skills/monthly-release/SKILL.md`, con `name` y una `description` precisa de cuándo usarla; el cuerpo Markdown contiene el procedimiento. En sesión normal las descripciones se cargan al inicio, pero el contenido completo solo se carga cuando la skill se invoca (por `/monthly-release` o porque Claude la considera relevante); después queda en contexto. Mantén `SKILL.md` bajo 500 líneas y mueve el detalle a archivos de apoyo; versiona la carpeta para compartirla.",
+    "anchorRule": "Skills: `description` al inicio y cuerpo completo al invocarla (\"Descriptions at start, full content when used\"); `SKILL.md` < 500 líneas.",
+    "qid": "Q38",
+    "sources": [
+      {
+        "title": "Extend Claude with skills",
+        "url": "https://code.claude.com/docs/en/skills"
+      },
+      {
+        "title": "Extend Claude Code",
+        "url": "https://code.claude.com/docs/en/features-overview"
+      }
+    ],
+    "tags": [
+      "skills",
+      "skill-md",
+      "descripcion",
+      "contexto",
+      "runbook"
+    ]
+  },
+  {
+    "id": "seed-d3-deny-vs-hook-allow",
+    "domain": "D3",
+    "topicKey": "d3-deny-prevalece-sobre-allow",
+    "topic": "D3 · deny de permisos vs allow de hook",
+    "q": "`permissions.deny` contiene `Bash(git push *)`, pero un hook `PreToolUse` devuelve `permissionDecision: \"allow\"` para `git push origin main`. ¿Se ejecuta el push?",
+    "a": "No: el push se bloquea. Las reglas de permiso se evalúan `deny` → `ask` → `allow` (gana la primera coincidencia; la especificidad no cambia el orden) y un `PreToolUse` con `permissionDecision: \"allow\"` no salta `deny` ni `ask`: \"Deny and ask rules are still evaluated regardless of what the hook returns\". Un hook que bloquea con `exit 2` se impone a las allow rules. Salvedad: un mod puede aprobar lo que una deny rule rechaza sin managed settings, `managed-mcp.json` ni login Team/Enterprise.",
+    "anchorRule": "Permisos: `deny` > `ask` > `allow`. Un hook `PreToolUse` con `permissionDecision: \"allow\"` no se salta una deny rule.",
+    "qid": "Q39",
+    "sources": [
+      {
+        "title": "Configure permissions",
+        "url": "https://code.claude.com/docs/en/permissions"
+      },
+      {
+        "title": "Hooks reference",
+        "url": "https://code.claude.com/docs/en/hooks"
+      }
+    ],
+    "tags": [
+      "permisos",
+      "deny",
+      "hooks",
+      "pretooluse",
+      "precedencia"
+    ]
+  },
+  {
+    "id": "seed-d3-edit-write",
+    "domain": "D3",
+    "topicKey": "d3-matcher-edit-write",
+    "topic": "D3 · matcher Edit|Write en PostToolUse",
+    "q": "Un hook `PostToolUse` con `\"matcher\": \"Write\"` formatea archivos nuevos, pero no los TypeScript existentes que Claude modifica. ¿Cuál es la causa y la corrección mínima?",
+    "a": "`Edit` hace ediciones puntuales sobre archivos existentes; `Write` crea o sobrescribe archivos completos. Un `matcher: \"Write\"` no ve las modificaciones con `Edit`; la corrección mínima es `\"matcher\": \"Edit|Write\"` (o `\"Edit, Write\"`). `matcher` filtra solo nombre de tool: `\"Write(*.ts)\"` es regex sobre `tool_name` y no sirve para rutas; afina con `if` en el handler o `tool_input.file_path` en el script. `Edit|Write` no cubre cambios por shell (`Bash`, `PowerShell`); para todo cambio usa `Stop` o `FileChanged`.",
+    "anchorRule": "`Edit` modifica archivos existentes y `Write` crea/sobrescribe: para formatear ambos en `PostToolUse` usa `\"matcher\": \"Edit|Write\"`.",
+    "qid": "Q40",
+    "sources": [
+      {
+        "title": "Hooks reference",
+        "url": "https://code.claude.com/docs/en/hooks"
+      },
+      {
+        "title": "Tools reference",
+        "url": "https://code.claude.com/docs/en/tools-reference"
+      }
+    ],
+    "tags": [
+      "hooks",
+      "posttooluse",
+      "matcher",
+      "edit",
+      "write"
+    ]
+  },
+  {
+    "id": "seed-d3-ci-headless",
+    "domain": "D3",
+    "topicKey": "d3-ci-claude-p-headless",
+    "topic": "D3 · CI headless con -p y --allowedTools",
+    "q": "Un workflow ejecuta `claude -p` sobre PRs de forks externos y hoy usa `--dangerously-skip-permissions`. ¿Cómo endureces la invocación para producción en CI?",
+    "a": "Quita `--dangerously-skip-permissions`: equivale a `bypassPermissions` (omite los prompts) y no es apto para PRs no confiables. Usa `claude -p` con `--output-format json`, `--max-turns` acotado (solo print mode) y `--allowedTools` mínimo (p. ej. `\"Read,Grep,Glob,Bash(npm test:*)\"`); en Manual `-p`, lo que necesita aprobación se deniega. Añade `--bare`: sin él, `claude -p` ejecuta los hooks del `.claude/settings.json` del PR y conecta su `.mcp.json` aunque no hayas confiado en la carpeta. `--allowedTools` auto-aprueba, no restringe; para restringir usa `--tools` y `--disallowedTools`.",
+    "anchorRule": "En CI con PRs no confiables: sin `--dangerously-skip-permissions`; `claude -p` con `--bare`, `--allowedTools` mínimo, `--max-turns` y `--output-format json`.",
+    "qid": "Q54",
+    "sources": [
+      {
+        "title": "Run Claude Code programmatically",
+        "url": "https://code.claude.com/docs/en/headless"
+      },
+      {
+        "title": "CLI reference",
+        "url": "https://code.claude.com/docs/en/cli-reference"
+      }
+    ],
+    "tags": [
+      "ci",
+      "headless",
+      "bare",
+      "allowedtools",
+      "seguridad"
+    ]
+  },
+  {
+    "id": "seed-d3-mcp-env",
+    "domain": "D3",
+    "topicKey": "d3-mcp-json-env-credenciales",
+    "topic": "D3 · .mcp.json y expansión de variables",
+    "q": "Veinticinco ingenieros deben usar los mismos servidores MCP internos (Jira, Sentry) con su propio token. ¿Cómo se configura en Claude Code sin filtrar secretos en Git?",
+    "a": "Versiona `.mcp.json` en la raíz del proyecto (scope project): define servidores bajo `mcpServers` y referencia el secreto con `${JIRA_MCP_TOKEN}` o `${JIRA_MCP_TOKEN:-default}` en `headers`, `url`, `command`, `args` o `env`. Cada developer pone su token en su entorno; los scopes `local` y `user` viven en `~/.claude.json` y son privados. En sesión interactiva Claude Code pide aprobación antes de usar servidores project de `.mcp.json`; en `claude -p`/SDK no muestra ese prompt.",
+    "anchorRule": "Servidores MCP de equipo → `.mcp.json` versionado con `${VAR}` o `${VAR:-default}`; tokens personales solo en el entorno local.",
+    "qid": "Q55",
+    "sources": [
+      {
+        "title": "Connect Claude Code to tools via MCP",
+        "url": "https://code.claude.com/docs/en/mcp"
+      },
+      {
+        "title": "Run Claude Code programmatically",
+        "url": "https://code.claude.com/docs/en/headless"
+      }
+    ],
+    "tags": [
+      "mcp",
+      "mcp-json",
+      "env",
+      "secretos",
+      "equipo"
+    ]
+  },
+  {
+    "id": "seed-d3-settings-precedence",
+    "domain": "D3",
+    "topicKey": "d3-settings-precedence",
+    "topic": "D3 · Precedencia de settings y permisos",
+    "q": "¿Cuál es la precedencia vigente de los settings de Claude Code para una misma clave y cómo interactúan `allow`, `ask` y `deny` con hooks y `--allowedTools`?",
+    "a": "De mayor a menor: managed settings → command line (`--settings`) → project local (`.claude/settings.local.json`) → shared project (`.claude/settings.json`) → user (`~/.claude/settings.json`); el nivel superior pisa la misma clave. Las listas (`permissions.allow`/`ask`/`deny`) y los hooks se fusionan; las variables de entorno no son un nivel. Los permisos se evalúan `deny` → `ask` → `allow`: una `deny` gana aunque `--allowedTools` o un hook `PreToolUse` con `permissionDecision: \"allow\"` intenten permitir. `permissions.defaultMode` `auto`/`bypassPermissions` no surte efecto desde project/local.",
+    "anchorRule": "Settings: managed > CLI (`--settings`) > project local > shared project > user; las listas y hooks se fusionan; permisos: `deny` > `ask` > `allow`.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Settings files and precedence",
+        "url": "https://code.claude.com/docs/en/settings"
+      },
+      {
+        "title": "Configure permissions",
+        "url": "https://code.claude.com/docs/en/permissions"
+      }
+    ],
+    "tags": [
+      "settings",
+      "permisos",
+      "precedencia",
+      "hooks",
+      "managed"
+    ]
+  },
+  {
+    "id": "seed-d3-hook-lifecycle",
+    "domain": "D3",
+    "topicKey": "d3-hook-lifecycle",
+    "topic": "D3 · Ciclo de vida y salida de hooks",
+    "q": "¿Qué eventos marcan el ciclo de vida de un hook (sesión, turno, tool call) y qué significan `exit 0`, `exit 2` y otros códigos, el JSON de salida y `additionalContext`?",
+    "a": "Cadencia: `SessionStart`/`SessionEnd` por sesión; `UserPromptSubmit`, `Stop`/`StopFailure` por turno; `PreToolUse`/`PostToolUse` por tool call, más `PostToolUseFailure` y `PermissionRequest`/`PermissionDenied`. En command hooks, `exit 0` = éxito (aplica el JSON); `exit 2` bloquea si el evento puede bloquear (`stderr` = motivo); otro código = error no bloqueante salvo `onFailure: \"block\"`. JSON de stdout: `hookSpecificOutput` + `hookEventName`; `permissionDecision` (`allow`/`deny`/`ask`/`defer`) en `PreToolUse`; `decision: \"block\"` + `reason` en `Stop`/`SubagentStop`. `additionalContext` inyecta contexto; `SessionStart` no bloquea; `stop_hook_active` evita bucles (tope de 8 continuaciones).",
+    "anchorRule": "`exit 0` éxito, `exit 2` bloquea (motivo en `stderr`), otro código no bloquea; JSON con `hookSpecificOutput` + `hookEventName`; `SessionStart` no bloquea.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Hooks reference",
+        "url": "https://code.claude.com/docs/en/hooks"
+      },
+      {
+        "title": "Automate actions with hooks",
+        "url": "https://code.claude.com/docs/en/hooks-guide"
+      }
+    ],
+    "tags": [
+      "hooks",
+      "eventos",
+      "exit-code",
+      "ciclo-de-vida",
+      "contexto"
+    ]
+  }
+]

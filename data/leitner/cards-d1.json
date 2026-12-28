@@ -1,0 +1,431 @@
+[
+  {
+    "id": "seed-d1-parallel",
+    "domain": "D1",
+    "topicKey": "d1-tool-result-unico",
+    "topic": "D1 · `tool_result` en un solo mensaje `user`",
+    "q": "Claude emite tres bloques `tool_use` en un mismo turno y tu harness envía cada `tool_result` en un mensaje `user` separado. ¿Por qué deja de paralelizar y cómo se corrige?",
+      "a": "Cuando Claude emite varios `tool_use` en un turno, devuelve un `tool_result` por cada bloque, todos juntos en el siguiente mensaje `user` y con el `tool_use_id` exacto. El historial actúa como ejemplo: separar los resultados en varios mensajes `user` le “enseña” a evitar llamadas paralelas. Coloca los `tool_result` antes de cualquier texto; si no ejecutas una llamada, devuélvela igualmente con `is_error: true`. Con async tools, aplica al primer `tool_result` de cada llamada; el resto va después.",
+    "anchorRule": "Varios `tool_use` en un turno → TODOS los `tool_result` en un único mensaje `user` (antes de cualquier texto).",
+    "qid": "Q01",
+    "sources": [
+      {
+        "title": "Parallel tool use",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use"
+      },
+      {
+        "title": "Handle tool calls",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+      }
+    ],
+    "tags": ["tool_use", "tool_result", "paralelismo"]
+  },
+  {
+    "id": "seed-d1-pause-turn",
+    "domain": "D1",
+    "topicKey": "d1-pause-turn",
+    "topic": "D1 · `pause_turn` en server tools",
+    "q": "Una respuesta con `server_tool_use` y `web_search_tool_result` termina con `stop_reason: “pause_turn”`. ¿Qué envío exactamente en la siguiente petición y qué no debo añadir?",
+    "a": "Reenvía la conversación añadiendo el `content` pausado sin cambios como mensaje `assistant` final, con el mismo array `tools` y sin mensaje `user`, `tool_result` ni texto “continue”. `pause_turn` indica que el bucle de server tools alcanzó su límite de iteraciones (10 por petición por defecto); las server tools no llevan `tool_result` del cliente. Si la respuesta incluye `container`, reenvía su ID; el turno puede volver a pausarse.",
+    "anchorRule": "`pause_turn` → reenvía el `assistant` pausado intacto al final, mismo `tools`, sin `user` ni `tool_result`.",
+    "qid": "Q02",
+    "sources": [
+      {
+        "title": "Stop reasons and fallback",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+      },
+      {
+        "title": "Server tools",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools"
+      }
+    ],
+    "tags": ["pause_turn", "server_tools", "stop_reason"]
+  },
+  {
+    "id": "seed-d1-max-tokens",
+    "domain": "D1",
+    "topicKey": "d1-max-tokens-tool-use",
+    "topic": "D1 · `max_tokens` dentro de `tool_use`",
+    "q": "La API devuelve `stop_reason: “max_tokens”` con un bloque `tool_use` cuyo `input` quedó incompleto. ¿Debo ejecutarlo, repararlo o reintentar, y cómo?",
+    "a": "No ejecutes ni repares ese `tool_use`: quedó incompleto por truncamiento y no es una llamada válida. Descarta el turno y repite la petición con un `max_tokens` mayor (o divide la extracción en lotes más pequeños). Con `strict: true`, reintenta con más margen ante cualquier `max_tokens`. Además, `model_context_window_exceeded` (límite de ventana) se trata como truncado y `schema_enforcement_failed` obliga a descartar la respuesta sin ejecutar sus tool calls.",
+    "anchorRule": "`max_tokens` con `tool_use` incompleto → no ejecutar ni reparar; descartar y reintentar con más `max_tokens`.",
+    "qid": "Q03",
+    "sources": [
+      {
+        "title": "Stop reasons and fallback",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+      }
+    ],
+    "tags": ["max_tokens", "tool_use", "stop_reason"]
+  },
+  {
+    "id": "seed-d1-verificacion-externa",
+    "domain": "D1",
+    "topicKey": "d1-condicion-parada-objetivo",
+    "topic": "D1 · parada vs objetivo cumplido",
+    "q": "Tu agente de soporte cierra tickets con `stop_reason: “end_turn”` aunque la nota de crédito no se emitió. ¿Por qué no basta la condición de parada y qué añades?",
+    "a": "`end_turn` solo indica que Claude terminó su respuesta; no demuestra que el objetivo de negocio se cumplió. Añade una verificación determinista externa al bucle: una comprobación que devuelva pass/fail (test, consulta al ERP/CRM, asiento de crédito o etiqueta de escalado) y que bloquee el cierre hasta cumplirse. En Claude Code puede hacerse con un `Stop` hook; `/goal` y los tests cumplen la misma función.",
+    "anchorRule": "Condición de parada cumplida ≠ objetivo cumplido: verifica el estado real fuera del bucle antes de cerrar.",
+    "qid": "Q04",
+    "sources": [
+      {
+        "title": "Claude Code best practices",
+        "url": "https://code.claude.com/docs/en/best-practices"
+      },
+      {
+        "title": "Effective harnesses for long-running agents",
+        "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+      }
+    ],
+    "tags": ["end_turn", "verificacion-externa", "stop-hook"]
+  },
+  {
+    "id": "seed-d1-separacion-concerns",
+    "domain": "D1",
+    "topicKey": "d1-separacion-responsabilidades",
+    "topic": "D1 · separación de responsabilidades",
+    "q": "Un solo agente busca, analiza PDFs, contrasta fuentes y redacta el informe, con contaminación de contexto y alucinaciones de formato. ¿Cómo descompones el sistema?",
+    "a": "Descompón por responsabilidad: un orquestador liviano planifica, enruta y coordina; subagentes investigadores con contextos aislados y solo las tools de su rol devuelven hallazgos condensados; y un subagente redactor dedicado sintetiza el informe con esos hallazgos estructurados. Evita cargar HTML crudo en el coordinador: los subagentes escriben artefactos y devuelven referencias ligeras o resúmenes. La doc no prohíbe que el orquestador redacte; separa roles cuando el informe exija instrucciones o tools propios.",
+    "anchorRule": "Descompón por responsabilidad: orquestador liviano que coordina; investigadores aislados; redactor dedicado con hallazgos estructurados.",
+    "qid": "Q05",
+    "sources": [
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      },
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    ],
+    "tags": ["orchestrator-workers", "separation-of-concerns", "subagentes"]
+  },
+  {
+    "id": "seed-d1-dag",
+    "domain": "D1",
+    "topicKey": "d1-dag-dependencias",
+    "topic": "D1 · DAG de dependencias explícitas",
+    "q": "Tienes tres revisiones independientes de un PR y un veredicto que depende de las tres; hoy corren en serie. ¿Cómo modelas la orquestación para bajar latencia sin perder fiabilidad?",
+      "a": "Modela las subtareas como un DAG (concepto de arquitectura, no de la API) con dependencias explícitas: lanza en paralelo `security_audit`, `test_coverage_review` y `openapi_diff_check` y ejecuta `merge_verdict` solo cuando los tres predecesores terminen. En código, `parallel()` espera a todo el conjunto y `pipeline()` ejecuta un agente por cada elemento de una lista; para encadenar pasos dependientes, usa `await` o prompt chaining. El nodo de síntesis no debe arrancar antes de que existan sus entradas.",
+    "anchorRule": "DAG con dependencias explícitas: independientes en paralelo; dependientes en secuencia; el nodo de síntesis espera a sus predecesores.",
+    "qid": "Q06",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "title": "Dynamic workflows",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    ],
+    "tags": ["dag", "paralelismo", "pipeline"]
+  },
+  {
+    "id": "seed-d1-checkpointing",
+    "domain": "D1",
+    "topicKey": "d1-checkpointing",
+    "topic": "D1 · checkpointing y reanudación",
+    "q": "Un pipeline multi-agente de 18 minutos falla en el minuto 14 por un rate limit y reinicia desde el sector 1. ¿Qué diseño evita repetir trabajo ya validado?",
+    "a": "Persiste checkpoints estructurados en almacenamiento externo: entradas, salidas validadas por nodo y puntero de etapa. Al reanudar, el orquestador reejecuta solo los nodos incompletos y reutiliza los completados, de forma idempotente. Diseña para reintentos y para resumir desde donde quedó el agente en vez de reiniciar; en Claude Code, los workflows reanudan devolviendo el resultado guardado de los agentes completados.",
+    "anchorRule": "Checkpointing por nodo en almacenamiento externo: reanuda solo las subtareas incompletas, nunca desde el inicio.",
+    "qid": "Q07",
+    "sources": [
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      },
+      {
+        "title": "Dynamic workflows",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    ],
+    "tags": ["checkpointing", "reanudacion", "idempotencia"]
+  },
+  {
+    "id": "seed-d1-gates-bucle",
+    "domain": "D1",
+    "topicKey": "d1-gates-bucles",
+    "topic": "D1 · gates programáticos contra bucles",
+    "q": "Un agente de soporte llama 25 veces seguidas a `lookup_shipment_status` con el mismo `tracking_id` cuando la transportadora no reporta cambios. ¿Qué defensa implementas?",
+    "a": "Controles programáticos en el harness: un tope de iteraciones/turnos y un presupuesto de gasto (en Agent SDK, `max_turns`/`maxTurns` y `max_budget_usd`/`maxBudgetUsd`), más detección de llamadas idénticas repetidas (mismo tool y argumentos) que corte el bucle y derive a escalado o respuesta degradada. No confíes solo en el prompt; limita también los reintentos del bucle. La detección de duplicados es técnica de harness, no una feature documentada.",
+    "anchorRule": "Contra bucles: gates programáticos en el harness (tope de iteraciones, presupuesto y detección de llamadas duplicadas), no solo prompts.",
+    "qid": "Q08",
+    "sources": [
+      {
+        "title": "How the agent loop works (SDK)",
+        "url": "https://code.claude.com/docs/en/agent-sdk/agent-loop"
+      },
+      {
+        "title": "Handle tool calls",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls"
+      }
+    ],
+    "tags": ["max_turns", "max_budget_usd", "harness"]
+  },
+  {
+    "id": "seed-d1-subagente-contexto",
+    "domain": "D1",
+    "topicKey": "d1-subagente-contexto-fresco",
+    "topic": "D1 · subagentes con contexto fresco",
+    "q": "Tras 20 minutos de planificación, delegas con “ejecuta el plan que acordamos” y el subagente modifica los archivos equivocados. ¿Cuál es la causa y la corrección?",
+    "a": "Cada subagente arranca con una ventana de contexto fresca y aislada: no ve el historial de la conversación padre. Debes pasar explícitamente en el prompt de delegación (o en un artefacto que lea) el plan completo, los archivos objetivo, las restricciones y el formato de salida. La excepción documentada es el modo `fork`, que copia la conversación padre. El contexto no está vacío: incluye system prompt propio, el task, CLAUDE.md y un snapshot de git; la herramienta canónica es `Agent` (`subagent_type`/`prompt`).",
+    "anchorRule": "Los subagentes no ven el historial padre: pasa plan, archivos, restricciones y formato en la delegación (salvo fork).",
+    "qid": "Q31",
+    "sources": [
+      {
+        "title": "Create custom subagents",
+        "url": "https://code.claude.com/docs/en/sub-agents"
+      },
+      {
+        "title": "Subagents in the SDK",
+        "url": "https://code.claude.com/docs/en/agent-sdk/subagents"
+      }
+    ],
+    "tags": ["subagentes", "contexto-fresco", "fork"]
+  },
+  {
+    "id": "seed-d1-orchestrator-workers",
+    "domain": "D1",
+    "topicKey": "d1-orchestrator-workers-vs-workflow",
+    "topic": "D1 · Orchestrator-Workers vs Workflow+Router",
+    "q": "Sistema A: bugfix que toca 1–12 archivos descubiertos en runtime. Sistema B: 92% de solicitudes sigue siempre 5 pasos fijos. ¿Qué patrón aplicas a cada uno?",
+    "a": "Sistema A: Orchestrator-Workers, porque las subtareas no se conocen a priori y el orquestador debe descomponerlas y delegarlas dinámicamente; no uses Sectioning fijo. Sistema B: un Workflow con Routing determinista que envía el caso común por pasos fijos en código y reserva el agente abierto para la excepción. Los workflows dan predictibilidad y los agentes flexibilidad; el 92% es del escenario, no un umbral documentado.",
+    "anchorRule": "Subtareas impredecibles → Orchestrator-Workers; mayoría con pasos fijos → Workflow + Router determinista.",
+    "qid": "Q32",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    ],
+    "tags": ["orchestrator-workers", "routing", "workflow"]
+  },
+  {
+    "id": "seed-d1-evaluator-optimizer",
+    "domain": "D1",
+    "topicKey": "d1-evaluator-optimizer-effort",
+    "topic": "D1 · Evaluator-Optimizer y effort-scaling",
+    "q": "Informes que rara vez cumplen la rúbrica a la primera y un Lead Agent que lanza 8 subagentes y 40 búsquedas para un dato trivial. ¿Qué patrones combinas?",
+    "a": "Evaluator-Optimizer para el redactor: un evaluador con rúbrica explícita devuelve feedback accionable y el borrador se refina en bucle; aplícalo cuando hay criterios claros y la iteración aporta valor medible. En el Lead Agent, reglas de effort-scaling (término de examen, no campo de API) incrustadas en el prompt: para hechos simples, 1 agente con 3–10 tool calls; para comparaciones directas, 2–4 subagentes con 10–15 calls cada uno; más de 10 subagentes para investigación compleja.",
+    "anchorRule": "Evaluator-Optimizer con rúbrica explícita para borradores; effort-scaling en el Lead Agent según complejidad de la consulta.",
+    "qid": "Q33",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    ],
+    "tags": ["evaluator-optimizer", "effort-scaling", "rubrica"]
+  },
+  {
+    "id": "seed-d1-estado-degradacion",
+    "domain": "D1",
+    "topicKey": "d1-estado-orquestador-degradacion",
+    "topic": "D1 · propiedad del estado y degradación parcial",
+    "q": "Cuatro subagentes escriben en la misma fila de PostgreSQL (race conditions) y un timeout hace abortar todo descartando 3 resultados válidos. ¿Cómo lo rediseñas?",
+    "a": "Centraliza la propiedad del estado mutable en el orquestador: los subagentes devuelven salidas estructuradas o artefactos y solo el orquestador agrega y persiste, evitando escrituras concurrentes. Es un principio de arquitectura respaldado por la doc (state consistency, artefactos), no una regla nombrada. Ante fallo parcial, conserva los resultados válidos (p. ej., `null` en el slot del agente fallido en `parallel()`/`pipeline()`) y señala la cobertura faltante; no silencies el timeout ni reinicies todo.",
+    "anchorRule": "Un solo dueño de escritura (el orquestador); ante timeout parcial, agrega lo válido y señala la degradación; no ocultes ni reinicies.",
+    "qid": "Q34",
+    "sources": [
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      },
+      {
+        "title": "Dynamic workflows",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    ],
+    "tags": ["state-consistency", "partial-failure", "orquestador"]
+  },
+  {
+    "id": "seed-d1-turno-mixto",
+    "domain": "D1",
+    "topicKey": "d1-server-tool-use-mixto",
+    "topic": "D1 · turno mixto `server_tool_use` + `tool_use`",
+    "q": "Una respuesta con `stop_reason: “tool_use”` trae `server_tool_use` + `web_search_tool_result` ya resueltos y un `tool_use` local pendiente. ¿Qué mensaje construyes para el siguiente turno?",
+    "a": "Conserva el `content` completo del mensaje `assistant` sin cambios y envía un mensaje `user` con un `tool_result` únicamente para el `tool_use` del cliente, con su `tool_use_id` exacto. No fabricues `tool_result` para el `server_tool_use`: las server tools ya traen su resultado inline y no lo necesitan. Si además hubiera una server tool aún en espera (sin result block), el mensaje `user` debe contener solo `tool_result`.",
+    "anchorRule": "Turno mixto: conserva el `assistant` íntegro y envía `tool_result` solo para los `tool_use` del cliente; nunca para `server_tool_use`.",
+    "qid": "Q46",
+    "sources": [
+      {
+        "title": "Server tools",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools"
+      },
+      {
+        "title": "Stop reasons and fallback",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons"
+      }
+    ],
+    "tags": ["server_tool_use", "tool_result", "turno-mixto"]
+  },
+  {
+    "id": "seed-d1-hitl-idempotencia",
+    "domain": "D1",
+    "topicKey": "d1-aprobacion-humana-irreversible",
+    "topic": "D1 · aprobación humana e idempotencia",
+    "q": "`issue_refund` puede reembolsar más de $500 y una política exige aprobación humana previa. ¿Cómo garantizas que no se ejecute sin aprobación ni se duplique o altere tras aprobar?",
+    "a": "Aplica la compuerta en el harness antes de tocar la pasarela: intercepta y persiste el `tool_use_id` y los argumentos exactos, y deja la llamada pendiente de aprobación (p. ej., callback `canUseTool` o `PreToolUse` hook con decisión `defer`, que termina en `tool_deferred`). Al aprobar, ejecuta exactamente el payload aprobado con una clave de idempotencia —patrón del harness; `idempotency_key` no es campo de la Messages API— y devuelve el `tool_result`; no hagas que el LLM regenere argumentos.",
+    "anchorRule": "HITL determinista en el harness: persiste `tool_use_id` + args, ejecuta el payload aprobado con idempotencia y devuelve `tool_result`.",
+    "qid": "Q47",
+    "sources": [
+      {
+        "title": "Handle approvals and user input (SDK)",
+        "url": "https://code.claude.com/docs/en/agent-sdk/user-input"
+      },
+      {
+        "title": "Configure permissions (SDK)",
+        "url": "https://code.claude.com/docs/en/agent-sdk/permissions"
+      }
+    ],
+    "tags": ["hitl", "idempotencia", "canusetool"]
+  },
+  {
+    "id": "seed-d1-parallelization-lentes",
+    "domain": "D1",
+    "topicKey": "d1-parallelization-auditorias",
+    "topic": "D1 · Parallelization para auditorías multi-lente",
+    "q": "Necesitas detectar inyección, fallos de AuthZ y fuga de secretos en cada PR, con latencia acotada y sin que un hallazgo sesgue a los demás revisores. ¿Qué patrón usas?",
+    "a": "Parallelization en su variante Voting (varios evaluadores sobre la misma tarea): lanza tres evaluadores especializados en paralelo, cada uno con prompt aislado sobre el mismo diff y su propia rúbrica, y agrega sus salidas estructuradas de forma determinista. La doc llama al patrón Parallelization, con variantes Sectioning y Voting; “Multi-lens Voting” no es un nombre oficial. Así la latencia se acerca a la del evaluador más lento y evitas encadenar informes; no uses un prompt monolítico.",
+    "anchorRule": "Auditorías multi-criterio independientes → evaluadores aislados en paralelo (Parallelization/Voting) + agregación determinista.",
+    "qid": "Q48",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "title": "Subagents in the SDK",
+        "url": "https://code.claude.com/docs/en/agent-sdk/subagents"
+      }
+    ],
+    "tags": ["parallelization", "voting", "auditoria"]
+  },
+  {
+    "id": "seed-d1-subagente-tools",
+    "domain": "D1",
+    "topicKey": "d1-subagente-tools-minimo-privilegio",
+    "topic": "D1 · mínimo privilegio en tools de subagente",
+    "q": "El subagente `.claude/agents/security-auditor.md` omite `tools:` en el frontmatter y solo pide en el cuerpo no modificar archivos ni ejecutar shell. ¿Cómo garantizas mínimo privilegio?",
+    "a": "Declara explícitamente en el frontmatter `tools: Read, Grep, Glob` (sin `Write`, `Edit` ni `Bash`). Si `tools:` se omite, el subagente hereda todas las herramientas disponibles para subagentes, no un modo solo lectura. Las instrucciones del cuerpo no son control de seguridad: el mínimo privilegio se aplica en la configuración de herramientas (y opcionalmente con `disallowedTools`).",
+    "anchorRule": "Omitir `tools:` hereda todas las tools; aplica mínimo privilegio listando `tools: Read, Grep, Glob` en el frontmatter.",
+    "qid": "Q49",
+    "sources": [
+      {
+        "title": "Create custom subagents",
+        "url": "https://code.claude.com/docs/en/sub-agents"
+      },
+      {
+        "title": "Subagents in the SDK",
+        "url": "https://code.claude.com/docs/en/agent-sdk/subagents"
+      }
+    ],
+    "tags": ["subagentes", "minimo-privilegio", "frontmatter"]
+  },
+  {
+    "id": "seed-d1-tipos-tools",
+    "domain": "D1",
+    "topicKey": "d1-tipos-tools",
+    "topic": "D1 · client tools vs server tools",
+    "q": "Distingue client tools y server tools: ¿qué bloque emite cada una, quién ejecuta, qué `stop_reason` esperas y qué envías en la siguiente petición?",
+      "a": "Client tools (tuyas o de esquema Anthropic como `bash`): la API responde `stop_reason: “tool_use”` con bloques `tool_use`; tu harness ejecuta y devuelve un `tool_result` por bloque en el siguiente `user`. Server tools (`web_search`, `web_fetch`, `code_execution`, `tool_search`) las ejecuta Anthropic, que devuelve `server_tool_use` + `*_tool_result` (`web_search_tool_result`) en el turno; `stop_reason`: `end_turn` o `pause_turn`; nunca construyes `tool_result` para ellas. En turno mixto, `stop_reason` es `tool_use` y respondes solo al client tool.",
+    "anchorRule": "Client tool → `tool_use` + tu `tool_result`; server tool → `server_tool_use` + `*_tool_result` de Anthropic, sin `tool_result` tuyo.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Server tools",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools"
+      },
+      {
+        "title": "How tool use works",
+        "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works"
+      }
+    ],
+    "tags": ["client-tools", "server-tools", "tool_use"]
+  },
+  {
+    "id": "seed-d1-contexto-subagentes",
+    "domain": "D1",
+    "topicKey": "d1-contexto-subagentes",
+    "topic": "D1 · delegación y contexto de subagentes",
+    "q": "Un orquestador delega en subagentes de investigación. ¿Qué contexto ve cada subagente, qué debe incluir el encargo y cómo devuelve y persiste los resultados?",
+    "a": "Cada subagente (no-`fork`) arranca con contexto fresco y aislado: no ve el historial del padre; recibe su system prompt, el mensaje de delegación, CLAUDE.md y un snapshot de git. El encargo debe incluir objetivo, restricciones, archivos/rutas, fuentes o tools, formato de salida y límites; el subagente devuelve un resumen condensado o informe final, no toda su exploración. El estado y los artefactos pesados se guardan en archivos o memoria externa y se pasan referencias ligeras.",
+    "anchorRule": "Subagentes con contexto fresco: encargo autocontenido (plan, archivos, restricciones, formato) y retorno condensado; el lead persiste artefactos.",
+    "qid": null,
+    "sources": [
+      {
+        "title": "Subagents in the SDK",
+        "url": "https://code.claude.com/docs/en/agent-sdk/subagents"
+      },
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    ],
+    "tags": ["subagentes", "delegacion", "contexto"]
+  },
+  {
+    "id": "seed-d1-augmented-llm-vs-multi-agent",
+    "domain": "D1",
+    "topicKey": "d1-augmented-llm-vs-multi-agent",
+    "topic": "D1 · Augmented LLM vs multi-agente",
+    "q": "Un flujo lineal solo consulta una orden por ID, lee la política de envío y redacta la respuesta. El prototipo multi-agente gasta ~15× más tokens. ¿Qué arquitectura recomiendas?",
+    "a": "Empieza siempre por un único **Augmented LLM** (1 modelo con retrieval, tools/MCP y memoria). Escala a workflows o sistemas multi-agente solo cuando haya evidencia real de que un solo modelo no basta y la tarea requiera paralelismo, aislamiento de contexto o especialización comprobada. En consultas lineales, coordinar varios subagentes multiplica tokens (~15×), latencia y puntos de fallo sin mejorar la calidad.",
+    "anchorRule": "Adopta la solución más simple: 1 Augmented LLM (tools/MCP + retrieval) antes de escalar a multi-agente (~15× tokens).",
+    "qid": "Q61",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      },
+      {
+        "title": "Multi-agent research system",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    ],
+    "tags": ["augmented-llm", "multi-agente", "simplicidad", "coste"]
+  },
+  {
+    "id": "seed-d1-prompt-chaining-gates",
+    "domain": "D1",
+    "topicKey": "d1-prompt-chaining-gates",
+    "topic": "D1 · Prompt Chaining con programmatic gates",
+    "q": "Un pipeline extrae facturas a JSON y luego genera un resumen ejecutivo, pero un prompt único oculta totales inconsistentes y campos nulos. ¿Qué patrón de Anthropic aplica?",
+    "a": "Aplica **Prompt Chaining con programmatic gates**: descompón la tarea en pasos secuenciales verificables y coloca un gate determinista en código entre la extracción JSON y el resumen (validación de esquema y `subtotal + tax == total`). Solo invoca la Fase 2 si el gate aprueba; si falla, deriva a revisión. Así evitas resúmenes engañosos y ahorras tokens en facturas inválidas.",
+    "anchorRule": "Descompón pasos secuenciales con Prompt Chaining y pon gates deterministas en código antes de gastar tokens en el siguiente paso.",
+    "qid": "Q62",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    ],
+    "tags": ["prompt-chaining", "gates", "validacion", "workflow"]
+  },
+  {
+    "id": "seed-d1-routing-model-tiers",
+    "domain": "D1",
+    "topicKey": "d1-routing-model-tiers",
+    "topic": "D1 · Routing por complejidad y nivel de modelo",
+    "q": "En soporte, el 75% son FAQ simples (solo lectura) y el 25% disputas complejas con tools transaccionales. Hoy comparten un system prompt gigante y el modelo caro. ¿Qué patrón implementas?",
+    "a": "Implementa **Routing**: un clasificador ligero dirige las consultas FAQ a un flujo dedicado con Claude Haiku y un system prompt conciso, y enruta disputas/reembolsos a un flujo separado con Claude Sonnet, sus tools transaccionales y su propio system prompt. Así optimizas coste y latencia en el tráfico trivial y evitas contaminación de instrucciones en los casos complejos.",
+    "anchorRule": "Con Routing, clasifica cada entrada y despacha a modelos, prompts y toolsets especializados sin mezclar system prompts.",
+    "qid": "Q63",
+    "sources": [
+      {
+        "title": "Building effective agents",
+        "url": "https://www.anthropic.com/research/building-effective-agents"
+      }
+    ],
+    "tags": ["routing", "haiku", "sonnet", "especializacion"]
+  }
+]

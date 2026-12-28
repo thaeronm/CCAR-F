@@ -1,0 +1,5 @@
+[package]
+name = "validate-leitner-deck"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency std-only validator for CCAR-F Studio Leitner decks (canonical and legacy ejemplo.html formats)"

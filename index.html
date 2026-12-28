@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Entorno interactivo de estudio y simulación arquitectónica para la certificación Claude Certified Architect – Foundations (CCAR-F) de Anthropic.">
+  <title>CCAR-F Architect Studio · Prep Interactiva Anthropic</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D97757'/%3E%3Cpath d='M16 6.5L18.4 13.6L25.5 16L18.4 18.4L16 25.5L13.6 18.4L6.5 16L13.6 13.6Z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+  <!-- Sticky Architect Console Header -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <div class="brand" role="button" tabindex="0" data-goto-view="dashboard" aria-label="Ir al Mapa y Dominios">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="28" height="28" rx="8" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.35"/>
+            <path d="M16 6.5L18.4 13.6L25.5 16L18.4 18.4L16 25.5L13.6 18.4L6.5 16L13.6 13.6L16 6.5Z" fill="currentColor"/>
+            <circle cx="16" cy="16" r="2.2" fill="var(--bg-primary)"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CCAR-F Studio</span>
+          <span class="brand-subtitle">Claude Certified Architect – Foundations</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-tab active" data-view="dashboard" aria-current="page">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Mapa &amp; Dominios</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="labs" title="Laboratorios Interactivos D1–D5">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Laboratorios</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="traps" title="Radar Anti-Trampas">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Anti-Trampas</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="architectures" title="17 Arquitecturas Oficiales de Anthropic">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Arquitecturas</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="commands" title="Referencia didáctica de comandos CLI, flags, slash commands y Agent SDK">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Comandos &amp; SDK</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="exam" title="Simulador de Examen (60p · 2h) y Banco de 66 preguntas">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Simulador (60p · 2h)</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="importer" title="Analizador e Importador de Preguntas Chrome">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Analizador Chrome</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="memory" title="Entrenador de Memoria Activa y Leitner">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Memoria Activa</span>
+        </button>
+      </nav>
+
+      <div class="header-controls">
+        <div id="global-readiness-badge" class="readiness-pill" title="Puntaje mínimo oficial de aprobación: 720 sobre 1000">
+          <span class="readiness-dot" aria-hidden="true"></span>
+          <span>Meta: 720 / 1000</span>
+        </div>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Cambiar tema claro u oscuro" title="Cambiar modo oscuro / claro">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="main-content" class="main-container">
+    <!-- VISTA 1: DASHBOARD / MAPA & DOMINIOS -->
+    <section id="view-dashboard" class="view-section active" aria-labelledby="dashboard-hero-title">
+      <!-- Hero Dinámico e Ilustrado -->
+      <div class="hero-card">
+        <div class="hero-bg-grid" aria-hidden="true"></div>
+        <div class="hero-top">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">
+              <span class="eyebrow-pulse" aria-hidden="true"></span>
+              <span>Anthropic Certification Blueprint · Escala 100–1000</span>
+            </div>
+            <h1 id="dashboard-hero-title" class="hero-title">
+              Domina la arquitectura de producción con <span class="text-accent">Claude</span>
+            </h1>
+            <p class="hero-lead">
+              Entrena con simuladores interactivos de los 5 dominios oficiales, payloads JSON reales de la API de mensajes, Claude Code, MCP y casos de producción diseñados para superar el corte de <strong>720 / 1000</strong>.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-goto-view="labs">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Explorar Casos de Uso Interactivos</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-goto-view="exam">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Iniciar Práctica Tipo Examen</span>
+              </button>
+              <button type="button" class="btn btn-secondary" data-goto-view="memory">Entrenar Memoria</button>
+            </div>
+          </div>
+
+          <!-- Principio Rector Ilustrado: Code over Prompts -->
+          <aside class="principle-panel" aria-label="Principio rector del examen">
+            <div class="principle-header">
+              <span class="badge badge-d1">Principio Rector CCAR-F</span>
+              <span class="principle-code-tag">deterministic &gt; probabilistic</span>
+            </div>
+            <h2 class="principle-title">Code over Prompts</h2>
+            <p class="principle-desc">
+              Los prompts guían; el código <strong>garantiza</strong>. En producción aplica hooks deterministas, aislamiento de herramientas por rol, validación de esquemas estricta y manejo explícito de <code>stop_reason</code>.
+            </p>
+            <div class="principle-diagram" aria-hidden="true">
+              <svg viewBox="0 0 340 96" fill="none" xmlns="http://www.w3.org/2000/svg" class="principle-svg">
+                <rect x="4" y="18" width="90" height="58" rx="10" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="1.2"/>
+                <text x="49" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-family="var(--font-mono)">PROMPT</text>
+                <text x="49" y="58" text-anchor="middle" fill="var(--text-secondary)" font-size="10.5" font-weight="600">Guía blanda</text>
+
+                <path d="M98 47H126" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="3 3"/>
+                <polygon points="126,43 133,47 126,51" fill="var(--accent)"/>
+
+                <rect x="136" y="12" width="198" height="70" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                <text x="235" y="34" text-anchor="middle" fill="var(--accent)" font-size="9.5" font-weight="700" font-family="var(--font-mono)">CAPA DETERMINISTA</text>
+                <text x="235" y="52" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">Hooks · Schemas · Scopes</text>
+                <text x="235" y="68" text-anchor="middle" fill="var(--text-secondary)" font-size="8" font-family="var(--font-mono)">exit 2 | strict: true | tool_result</text>
+              </svg>
+            </div>
+          </aside>
+        </div>
+
+        <!-- KPIs del Examen -->
+        <div class="hero-metrics" role="list" aria-label="Estructura oficial del examen">
+          <div class="metric-tile" role="listitem">
+            <span class="metric-value">66</span>
+            <span class="metric-label">Preguntas Basadas en Escenarios</span>
+          </div>
+          <div class="metric-tile" role="listitem">
+            <span class="metric-value">120 min</span>
+            <span class="metric-label">Sin pausa · Ritmo 2m / pregunta</span>
+          </div>
+          <div class="metric-tile metric-tile-accent" role="listitem">
+            <span class="metric-value">720 / 1000</span>
+            <span class="metric-label">Puntaje mínimo para aprobar</span>
+          </div>
+          <div class="metric-tile" role="listitem">
+            <span class="metric-value">4 de 6</span>
+            <span class="metric-label">Escenarios de Producción en tu examen</span>
+          </div>
+        </div>
+
+        <!-- Barra Visual Interactiva de Pesos de los 5 Dominios -->
+        <div class="weights-panel" aria-label="Distribución oficial de pesos por dominio">
+          <div class="weights-header">
+            <span class="weights-title">Distribución oficial de puntaje por dominio</span>
+            <span class="weights-summary">D1 27% · D2 18% · D3 20% · D4 20% · D5 15%</span>
+          </div>
+          <div class="weights-bar" role="img" aria-label="D1 27 por ciento, D2 18 por ciento, D3 20 por ciento, D4 20 por ciento, D5 15 por ciento">
+            <div class="weight-seg seg-d1" style="--seg-weight: 27;" title="D1: Agentic Architecture &amp; Orchestration (27%)">
+              <span>D1 · 27%</span>
+            </div>
+            <div class="weight-seg seg-d2" style="--seg-weight: 18;" title="D2: Tool Design &amp; MCP Integration (18%)">
+              <span>D2 · 18%</span>
+            </div>
+            <div class="weight-seg seg-d3" style="--seg-weight: 20;" title="D3: Claude Code Configuration &amp; Workflows (20%)">
+              <span>D3 · 20%</span>
+            </div>
+            <div class="weight-seg seg-d4" style="--seg-weight: 20;" title="D4: Prompt Engineering &amp; Structured Output (20%)">
+              <span>D4 · 20%</span>
+            </div>
+            <div class="weight-seg seg-d5" style="--seg-weight: 15;" title="D5: Context Management &amp; Reliability (15%)">
+              <span>D5 · 15%</span>
+            </div>
+          </div>
+          <div class="weights-legend">
+            <span class="legend-chip"><i class="swatch swatch-d1"></i><strong>D1</strong> Agentic Architecture (27%)</span>
+            <span class="legend-chip"><i class="swatch swatch-d2"></i><strong>D2</strong> Tool Design &amp; MCP (18%)</span>
+            <span class="legend-chip"><i class="swatch swatch-d3"></i><strong>D3</strong> Claude Code &amp; Hooks (20%)</span>
+            <span class="legend-chip"><i class="swatch swatch-d4"></i><strong>D4</strong> Prompts &amp; Structured Output (20%)</span>
+            <span class="legend-chip"><i class="swatch swatch-d5"></i><strong>D5</strong> Context &amp; Reliability (15%)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 1: Los 5 Dominios Oficiales y tu Progreso -->
+      <section class="content-block" aria-labelledby="domains-heading">
+        <div class="block-header">
+          <div>
+            <span class="block-kicker">Mapa Curricular</span>
+            <h2 id="domains-heading" class="block-title">Los 5 Dominios Oficiales y tu Progreso</h2>
+          </div>
+          <p class="block-subtitle">
+            Revisa las reglas de oro de cada dominio, mide tu precisión acumulada y salta directamente al laboratorio arquitectónico correspondiente.
+          </p>
+        </div>
+        <div id="domain-cards-grid" class="grid-3"></div>
+      </section>
+
+      <!-- Bloque 2: Los 6 Escenarios de Producción Oficiales -->
+      <section class="content-block" aria-labelledby="scenarios-heading">
+        <div class="block-header">
+          <div>
+            <span class="block-kicker">Contextos del Examen</span>
+            <h2 id="scenarios-heading" class="block-title">Los 6 Escenarios de Producción Oficiales</h2>
+          </div>
+          <p class="block-subtitle">
+            En el examen real se seleccionan aleatoriamente 4 de estos 6 sistemas en producción; cada escenario agrupa múltiples preguntas encadenadas.
+          </p>
+        </div>
+        <div id="scenarios-grid" class="grid-3"></div>
+      </section>
+
+      <!-- Bloque 3: Plan de Estudio Probado en 7 Pasos -->
+      <section class="content-block" aria-labelledby="study-plan-heading">
+        <div class="block-header">
+          <div>
+            <span class="block-kicker">Ruta de Preparación</span>
+            <h2 id="study-plan-heading" class="block-title">Plan de Estudio Probado en 7 Pasos</h2>
+          </div>
+          <p class="block-subtitle">
+            Secuencia estructurada para consolidar decisiones de arquitectura, eliminar distractores y llegar con margen holgado al corte de 720.
+          </p>
+        </div>
+        <div id="study-plan-list" class="study-plan-container"></div>
+      </section>
+    </section>
+
+    <!-- VISTA 2: LABORATORIOS INTERACTIVOS -->
+    <section id="view-labs" class="view-section" aria-labelledby="labs-heading">
+      <div class="view-intro-card">
+        <div class="view-intro-copy">
+          <span class="block-kicker">Simulación Arquitectónica Hands-On</span>
+          <h1 id="labs-heading" class="view-title">Laboratorios Interactivos D1–D5</h1>
+          <p class="view-subtitle">
+            Cada laboratorio reproduce una decisión crítica de producción con <strong>diagramas interactivos</strong>, flujos de ejecución paso a paso y <strong>payloads JSON reales</strong> de la API de Anthropic, MCP y Claude Code.
+          </p>
+        </div>
+        <div class="view-intro-pills">
+          <span class="badge badge-d1">API Messages</span>
+          <span class="badge badge-d2">MCP Scopes</span>
+          <span class="badge badge-d3">CLAUDE.md &amp; Hooks</span>
+          <span class="badge badge-d4">Structured Output</span>
+          <span class="badge badge-d5">Context &amp; Grounding</span>
+        </div>
+      </div>
+
+      <div id="labs-nav" class="labs-nav-bar" role="tablist" aria-label="Selector de laboratorios por dominio"></div>
+      <div id="labs-stage" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 3: RADAR ANTI-TRAMPAS -->
+    <section id="view-traps" class="view-section" aria-labelledby="traps-heading">
+      <div class="view-intro-card">
+        <div class="view-intro-copy">
+          <span class="block-kicker">Táctica de Lectura &amp; Descarte</span>
+          <h1 id="traps-heading" class="view-title">Radar Anti-Trampas CCAR-F</h1>
+          <p class="view-subtitle">
+            Las preguntas del examen están diseñadas para incluir <strong>dos opciones plausibles</strong> y distractores recurrentes (prompting blando en lugar de código, flags inexistentes, hooks en el evento equivocado o resúmenes que no liberan tokens). Aprende a detectarlos en segundos.
+          </p>
+        </div>
+        <div class="view-intro-pills">
+          <span class="badge badge-warning">6 Patrones de Distractor</span>
+          <span class="badge badge-danger">Descarte Quirúrgico</span>
+        </div>
+      </div>
+
+      <div id="traps-stage" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 4: SIMULADOR DE EXAMEN -->
+    <section id="view-exam" class="view-section" aria-labelledby="exam-heading">
+      <h1 id="exam-heading" class="sr-only">Simulador de Examen CCAR-F</h1>
+      <div id="exam-stage" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 5: ANALIZADOR / IMPORTADOR DE PREGUNTAS CHROME -->
+    <section id="view-importer" class="view-section" aria-labelledby="importer-heading">
+      <h1 id="importer-heading" class="sr-only">Analizador e Importador de Preguntas desde Chrome</h1>
+      <div id="importer-stage" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 6: ENTRENADOR DE MEMORIA ACTIVA -->
+    <section id="view-memory" class="view-section" aria-labelledby="memory-heading">
+      <h1 id="memory-heading" class="sr-only">Entrenador de Memoria Activa</h1>
+      <div id="memory-stage" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 7: ARQUITECTURAS OFICIALES DE ANTHROPIC -->
+    <section id="view-architectures" class="view-section" aria-labelledby="architectures-heading">
+      <h1 id="architectures-heading" class="sr-only">Arquitecturas Oficiales de Anthropic</h1>
+      <div id="architectures-root" class="stage-container"></div>
+    </section>
+
+    <!-- VISTA 8: COMANDOS CLI, SLASH Y AGENT SDK -->
+    <section id="view-commands" class="view-section">
+      <div id="commands-root"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-brand">
+        <strong>CCAR-F Architect Studio</strong> · Entorno local de estudio 100% offline (progreso guardado en <code>localStorage</code>).
+      </p>
+      <p class="footer-meta">
+        Escala oficial 100–1000 · Aprobación 720 · Principio rector: <em>Code over Prompts</em>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Scripts en orden estricto de contrato -->
+  <script src="data/domains-and-labs.js" defer></script>
+  <script src="data/questions.js" defer></script>
+  <script src="data/leitner-deck.js" defer></script>
+  <script src="data/architectures.js" defer></script>
+  <script src="js/contract-viewer.js" defer></script>
+  <script src="js/leitner.js" defer></script>
+  <script src="js/labs.js" defer></script>
+  <script src="js/memory-coach.js" defer></script>
+  <script src="js/architectures.js" defer></script>
+  <script src="data/cli-commands.js" defer></script>
+  <script src="js/cli-commands.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
